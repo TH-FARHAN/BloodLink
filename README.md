@@ -66,7 +66,7 @@ Built with **Python (Django, MVT architecture)**, **HTML5/CSS3/Bootstrap 5/JavaS
 - 📍 Live donor tracking (donor → hospital route & ETA)
 - 🔄 Blood transfer management between blood banks and hospitals
 - 🪪 Digital **Donor Passport** with QR code & reliability score
-- 🏥 Facility Locator (district-based hospital/blood bank search)
+- 🏥 Facility Locator with map view & directions — powered by **OpenStreetMap (Overpass API)** for district-based hospital/blood bank search
 - 📊 Analytics dashboard for donations and requests
 - 🛡️ Administrator panel for facility verification & system monitoring
 
@@ -90,6 +90,7 @@ Built with **Python (Django, MVT architecture)**, **HTML5/CSS3/Bootstrap 5/JavaS
 | Language | Python 3.x |
 | Framework | Django 4.2.14 (MVT Architecture) |
 | Frontend | HTML5, CSS3, Bootstrap 5, JavaScript |
+| Maps & Facility Search | OpenStreetMap + Overpass API (via Leaflet.js) |
 | Database | SQLite (Django ORM) |
 | IDE | Visual Studio Code |
 | Version Control | Git |
@@ -120,7 +121,7 @@ Each module is implemented as an independent Django app:
 - `emergency` – SOS requests & donor matching
 - `notifications` – In-app alerts and delivery
 - `analytics` – Dashboard statistics & reports
-- `facility_locator` – District-based facility search
+- `facility_locator` – District-based facility search with map view & directions using OpenStreetMap (Overpass API)
 - `bl_admin` – Facility verification, user management, monitoring
 - `core` – Shared models, utilities, common functions
 
@@ -145,6 +146,7 @@ Each module is implemented as an independent Django app:
 
 ## 🖼 Screenshots
 
+> Add screenshots under a `/screenshots` folder and reference them here, e.g.:
 
 ```
 ![Landing Page](screenshots/landing.png)
