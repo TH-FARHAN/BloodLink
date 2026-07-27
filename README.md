@@ -146,16 +146,35 @@ Each module is implemented as an independent Django app:
 
 ## 🖼 Screenshots
 
-> Add screenshots under a `/screenshots` folder and reference them here, e.g.:
+### Landing Page
+![Landing Page](landing.png)
 
-```
-![Landing Page](screenshots/landing.png)
-![Donor Dashboard](screenshots/donor-dashboard.png)
-![Hospital Dashboard](screenshots/hospital-dashboard.png)
-![Blood Bank Dashboard](screenshots/bloodbank-dashboard.png)
-![Emergency SOS Form](screenshots/sos-form.png)
-![Admin Panel](screenshots/admin-panel.png)
-```
+### Facility Locator
+![Facility Locator](facilities.png)
+
+### Login
+![Login](login.png)
+
+### OTP Verification
+![OTP Verification](otp.png)
+
+### Registration
+![Registration](register.png)
+
+### Donor Dashboard
+![Donor Dashboard](donar.png)
+
+### Donor Passport
+![Donor Passport](passport.png)
+
+### Hospital Dashboard
+![Hospital Dashboard](hospital.png)
+
+### Blood Bank Dashboard
+![Blood Bank Dashboard](bloodbank.png)
+
+### System Administration Panel
+![Admin Panel](admin.png)
 
 Pages included in the project: Landing Page, Facility Locator (District Selection & Listing), Login, Forgot Password, OTP Verification, Registration, Donor Dashboard, Donor Passport, Emergency SOS Form, Hospital Dashboard, Live Donor Tracking, Blood Bank Dashboard, Blood Transfer Interface, and the System Administration Panel.
 
