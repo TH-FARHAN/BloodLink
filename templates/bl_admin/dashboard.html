@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes countPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Admin Dashboard — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container-fluid px-4">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.25rem;">
+                System Administration
+            </div>
+            <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.75rem;margin:0;" class="shimmer-text">
+                Welcome, Admin 👋
+            </h1>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:0.5rem;
+                    background:rgba(229,57,53,0.1);border:1px solid rgba(229,57,53,0.25);
+                    border-radius:20px;padding:0.35rem 1rem;">
+            <span style="width:7px;height:7px;background:var(--red-primary);
+                         border-radius:50%;animation:pulse-dot 2s infinite;display:inline-block;"></span>
+            <span style="font-size:0.75rem;font-weight:600;color:var(--red-secondary);">
+                System Live
+            </span>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="bl-card text-center fade-in" style="position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--info);"></div>
+                <div style="font-size:1.5rem;margin-bottom:0.25rem;margin-top:0.25rem;">👥</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700;color:var(--info);">
+                    {{ total_users }}
+                </div>
+                <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Total Users
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="bl-card text-center fade-in stagger-1" style="position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--red-primary);"></div>
+                <div style="font-size:1.5rem;margin-bottom:0.25rem;margin-top:0.25rem;">🩸</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700;color:var(--red-primary);">
+                    {{ total_donors }}
+                </div>
+                <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Donors
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="bl-card text-center fade-in stagger-2" style="position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--success);"></div>
+                <div style="font-size:1.5rem;margin-bottom:0.25rem;margin-top:0.25rem;">🏥</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700;color:var(--success);">
+                    {{ total_hospitals }}
+                </div>
+                <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Hospitals
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="bl-card text-center fade-in stagger-3" style="position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--warning);"></div>
+                <div style="font-size:1.5rem;margin-bottom:0.25rem;margin-top:0.25rem;">💉</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700;color:var(--warning);">
+                    {{ total_donations }}
+                </div>
+                <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Donations
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="bl-card text-center fade-in" style="position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--red-primary);animation:pulse-dot 1s infinite;"></div>
+                <div style="font-size:1.5rem;margin-bottom:0.25rem;margin-top:0.25rem;">🚨</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700;color:var(--red-primary);">
+                    {{ active_sos }}
+                </div>
+                <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Active SOS
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="bl-card text-center fade-in stagger-1" style="position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--purple);"></div>
+                <div style="font-size:1.5rem;margin-bottom:0.25rem;margin-top:0.25rem;">⏳</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:1.75rem;font-weight:700;color:var(--purple);">
+                    {{ pending_hospitals }}
+                </div>
+                <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Pending
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <!-- Recent Users -->
+        <div class="col-lg-6">
+            <div class="bl-card fade-in">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div style="font-weight:700;font-size:1rem;">
+                        <i class="bi bi-people text-red me-2"></i>Recent Users
+                    </div>
+                    <a href="{% url 'bl_admin:users' %}" style="font-size:0.8rem;color:var(--red-secondary);text-decoration:none;">
+                        View All →
+                    </a>
+                </div>
+                {% for u in recent_users %}
+                <div style="display:flex;align-items:center;gap:0.875rem;padding:0.75rem 0;
+                            border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <div style="width:38px;height:38px;background:rgba(229,57,53,0.1);
+                                border:1px solid rgba(229,57,53,0.2);border-radius:50%;
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:1.1rem;flex-shrink:0;">👤</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:600;font-size:0.875rem;">
+                            {{ u.get_full_name|default:u.username }}
+                        </div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);">
+                            {{ u.email }} · {{ u.get_role_display }}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="bl-badge {% if u.is_verified %}bl-badge-good{% else %}bl-badge-medium{% endif %}">
+                            {% if u.is_verified %}Verified{% else %}Pending{% endif %}
+                        </span>
+                        <a href="{% url 'bl_admin:user_detail' u.id %}"
+                           style="font-size:0.75rem;color:var(--text-muted);text-decoration:none;">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:0.875rem;">
+                    No users yet
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-6">
+            <div class="d-flex flex-column gap-3">
+
+                <!-- Recent SOS -->
+                <div class="bl-card fade-in">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div style="font-weight:700;font-size:1rem;">
+                            <i class="bi bi-exclamation-triangle text-red me-2"></i>Recent SOS
+                        </div>
+                        <a href="{% url 'emergency:active' %}" style="font-size:0.8rem;color:var(--red-secondary);text-decoration:none;">
+                            View All →
+                        </a>
+                    </div>
+                    {% for sos in recent_sos %}
+                    <div style="display:flex;align-items:center;gap:0.875rem;padding:0.625rem 0;
+                                border-bottom:1px solid rgba(255,255,255,0.04);">
+                        <div style="width:36px;height:36px;background:rgba(229,57,53,0.12);
+                                    border:1px solid rgba(229,57,53,0.25);border-radius:50%;
+                                    display:flex;align-items:center;justify-content:center;
+                                    font-weight:800;font-size:0.8rem;color:var(--red-primary);flex-shrink:0;">
+                            {{ sos.blood_group }}
+                        </div>
+                        <div style="flex:1;">
+                            <div style="font-weight:600;font-size:0.825rem;">{{ sos.hospital_name }}</div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);">
+                                {{ sos.district|title }} · {{ sos.created_at|timesince }} ago
+                            </div>
+                        </div>
+                        <span class="bl-badge {% if sos.priority == 'critical' %}bl-badge-critical{% elif sos.priority == 'high' %}bl-badge-medium{% else %}bl-badge-good{% endif %}">
+                            {{ sos.priority|title }}
+                        </span>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.875rem;">
+                        No SOS requests
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="bl-card fade-in">
+                    <div style="font-weight:700;font-size:1rem;margin-bottom:0.875rem;">
+                        <i class="bi bi-lightning-fill text-red me-2"></i>Quick Actions
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'bl_admin:users' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);">
+                            <i class="bi bi-people" style="color:var(--info);"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">Manage Users</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                        <a href="{% url 'bl_admin:hospitals' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);">
+                            <i class="bi bi-hospital" style="color:var(--success);"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">Manage Hospitals</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                        <a href="{% url 'analytics:dashboard' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);">
+                            <i class="bi bi-graph-up" style="color:var(--warning);"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">View Analytics</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                        <a href="{% url 'bl_admin:settings' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(139,92,246,0.05);border:1px solid rgba(139,92,246,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);">
+                            <i class="bi bi-gear" style="color:var(--purple);"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">System Settings</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="bl-card fade-in">
+                    <div style="font-weight:700;font-size:1rem;margin-bottom:0.875rem;">
+                        <i class="bi bi-clock-history text-red me-2"></i>Recent Activity
+                    </div>
+                    {% for log in recent_logs %}
+                    <div style="display:flex;align-items:flex-start;gap:0.75rem;padding:0.6rem 0;
+                                border-bottom:1px solid rgba(255,255,255,0.04);">
+                        <div style="width:8px;height:8px;border-radius:50%;margin-top:0.4rem;flex-shrink:0;
+                                    background:{% if log.action == 'user_rejected' %}var(--red-primary){% elif log.action == 'user_approved' or log.action == 'hospital_verified' %}var(--success){% else %}var(--info){% endif %};"></div>
+                        <div style="flex:1;">
+                            <div style="font-size:0.8rem;">{{ log.description }}</div>
+                            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.15rem;">
+                                {{ log.created_at|timesince }} ago
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.875rem;">
+                        No activity logged yet
+                    </div>
+                    {% endfor %}
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<script>
+// Count-up animation for stat numbers
+document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count) || 0;
+    let current = 0;
+    const step = Math.max(1, Math.ceil(target / 40));
+    const timer = setInterval(() => {
+        current = Math.min(current + step, target);
+        el.textContent = current.toLocaleString();
+        if (current >= target) clearInterval(timer);
+    }, 28);
+});
+</script>
+{% endblock %}

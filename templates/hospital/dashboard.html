@@ -1,0 +1,375 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Hospital Dashboard — BloodLink{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Keyframes ─────────────────────────────────────────── */
+@keyframes fadeInUp   { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+@keyframes shimmer    { 0%{background-position:300% center} 100%{background-position:-300% center} }
+@keyframes accentWave { 0%{left:-60%} 100%{left:160%} }
+@keyframes countPop   { 0%{transform:scale(.7);opacity:0} 60%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
+@keyframes rowIn      { from{opacity:0;transform:translateX(-14px)} to{opacity:1;transform:translateX(0)} }
+@keyframes glowPulse  { 0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)} 50%{box-shadow:0 0 0 14px rgba(229,57,53,0)} }
+@keyframes skeletonPulse { 0%,100%{opacity:.45} 50%{opacity:.9} }
+
+/* ── Utility ────────────────────────────────────────────── */
+.fade-in { animation: fadeInUp .52s cubic-bezier(.22,1,.36,1) both }
+.s1 { animation-delay:.08s } .s2 { animation-delay:.16s }
+.s3 { animation-delay:.24s } .s4 { animation-delay:.32s }
+.shimmer-text {
+  background: linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);
+  background-size: 300% auto;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 3s linear infinite;
+}
+
+/* ── Cards ──────────────────────────────────────────────── */
+.bl-card {
+  position: relative; overflow: hidden;
+  transition: transform .22s, box-shadow .22s;
+}
+.bl-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 48px rgba(0,0,0,.42) !important;
+}
+.bl-card::before {
+  content: '';
+  position: absolute; top: 0; left: -60%;
+  width: 60%; height: 3px;
+  background: linear-gradient(90deg,transparent,rgba(229,57,53,.7),transparent);
+  animation: accentWave 4s ease-in-out infinite;
+  z-index: 1; pointer-events: none;
+}
+
+/* ── Stat Card ──────────────────────────────────────────── */
+.stat-card {
+  position: relative; overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: 1.4rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  transition: transform .22s, box-shadow .22s;
+}
+.stat-card:hover { transform: translateY(-4px); box-shadow: 0 16px 44px rgba(0,0,0,.4) !important; }
+.stat-card::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.stat-card.sc-total::after  { background: rgba(148,163,184,.5); }
+.stat-card.sc-pending::after{ background: var(--warning); }
+.stat-card.sc-fulfilled::after{ background: var(--success); }
+.stat-card.sc-emergency::after{ background: var(--red-primary); }
+
+.stat-icon {
+  width: 42px; height: 42px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; margin-bottom: .9rem;
+}
+.stat-num {
+  font-family: 'Poppins', sans-serif;
+  font-size: 2rem; font-weight: 800; line-height: 1;
+  animation: countPop .65s cubic-bezier(.22,1,.36,1) both;
+}
+.stat-label { font-size: .73rem; color: var(--text-muted); margin-top: .3rem; text-transform: uppercase; letter-spacing: .05em; }
+
+/* ── Table rows ─────────────────────────────────────────── */
+.row-anim { animation: rowIn .4s cubic-bezier(.22,1,.36,1) both; }
+tr.row-anim:nth-child(1) { animation-delay:.04s }
+tr.row-anim:nth-child(2) { animation-delay:.08s }
+tr.row-anim:nth-child(3) { animation-delay:.12s }
+tr.row-anim:nth-child(4) { animation-delay:.16s }
+tr.row-anim:nth-child(5) { animation-delay:.20s }
+tr.row-anim:nth-child(6) { animation-delay:.24s }
+tr.row-anim:nth-child(7) { animation-delay:.28s }
+tr.row-anim:nth-child(8) { animation-delay:.32s }
+
+/* ── Skeleton loader ────────────────────────────────────── */
+.skeleton {
+  background: rgba(255,255,255,.07);
+  border-radius: 6px;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+
+/* ── Glow pulse ─────────────────────────────────────────── */
+.glow-pulse { animation: glowPulse 2.2s ease-in-out infinite; }
+
+/* ── Quick-action secondary btn ─────────────────────────── */
+.qa-btn {
+  display: flex; align-items: center; justify-content: center;
+  gap: .5rem; padding: .65rem;
+  border-radius: var(--radius-md);
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: .875rem; font-weight: 500;
+  transition: all .22s;
+}
+.qa-btn:hover {
+  background: rgba(229,57,53,.08);
+  border-color: rgba(229,57,53,.35);
+  color: var(--red-secondary);
+}
+
+/* ── Status indicator (hospital approval) ───────────────── */
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: .35rem; vertical-align: middle; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; padding:2rem 0;">
+<div class="container">
+
+  <!-- ── Page Header ────────────────────────────────────── -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+      <div class="bl-badge mb-1">
+        <i class="bi bi-hospital" aria-hidden="true"></i> Hospital Dashboard
+      </div>
+      <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.5rem;margin:0;">
+        Welcome, <span class="shimmer-text">{{ hospital.hospital_name }}</span>
+      </h1>
+      <div style="font-size:.8rem;color:var(--text-muted);margin-top:.3rem;">
+        <i class="bi bi-geo-alt" aria-hidden="true"></i>
+        {{ hospital.get_district_display }}
+        &nbsp;·&nbsp;
+        <span title="Hospital ID">ID: {{ hospital.hospital_id }}</span>
+        &nbsp;·&nbsp;
+        {% if hospital.status == 'active' %}
+          <span style="color:var(--success);">
+            <span class="status-dot" style="background:var(--success);"></span>Active
+          </span>
+        {% elif hospital.status == 'pending' %}
+          <span style="color:var(--warning);">
+            <span class="status-dot" style="background:var(--warning);"></span>Pending Approval
+          </span>
+        {% else %}
+          <span style="color:var(--red-primary);">
+            <span class="status-dot" style="background:var(--red-primary);"></span>Suspended
+          </span>
+        {% endif %}
+      </div>
+    </div>
+    <a href="{% url 'hospital:create_request' %}" class="btn-bl-primary glow-pulse" aria-label="Create new blood request">
+      <i class="bi bi-plus-circle" aria-hidden="true"></i> New Request
+    </a>
+  </div>
+
+  <!-- ── Stat Cards ─────────────────────────────────────── -->
+  <div class="row g-3 mb-4" role="list" aria-label="Dashboard statistics">
+
+    <div class="col-6 col-lg-3" role="listitem">
+      <div class="stat-card sc-total fade-in s1">
+        <div class="stat-icon" style="background:rgba(148,163,184,.12);color:#94A3B8;">
+          <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+        </div>
+        <div class="stat-num" data-count="{{ total_requests }}">{{ total_requests }}</div>
+        <div class="stat-label">Total Requests</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3" role="listitem">
+      <div class="stat-card sc-pending fade-in s2">
+        <div class="stat-icon" style="background:rgba(245,158,11,.12);color:var(--warning);">
+          <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        </div>
+        <div class="stat-num" style="color:var(--warning);" data-count="{{ pending_requests }}">{{ pending_requests }}</div>
+        <div class="stat-label">Pending</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3" role="listitem">
+      <div class="stat-card sc-fulfilled fade-in s3">
+        <div class="stat-icon" style="background:rgba(34,197,94,.12);color:var(--success);">
+          <i class="bi bi-check-circle" aria-hidden="true"></i>
+        </div>
+        <div class="stat-num" style="color:var(--success);" data-count="{{ fulfilled_requests }}">{{ fulfilled_requests }}</div>
+        <div class="stat-label">Fulfilled</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3" role="listitem">
+      <div class="stat-card sc-emergency fade-in s4">
+        <div class="stat-icon" style="background:rgba(229,57,53,.12);color:var(--red-secondary);">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        </div>
+        <div class="stat-num" style="color:var(--red-secondary);" data-count="{{ emergency_requests }}">{{ emergency_requests }}</div>
+        <div class="stat-label">Emergency</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Main Content Row ───────────────────────────────── -->
+  <div class="row g-3">
+
+    <!-- Recent Requests Table -->
+    <div class="col-lg-8">
+      <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+
+        <div class="d-flex justify-content-between align-items-center"
+             style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border-color);">
+          <div style="font-family:'Poppins',sans-serif;font-weight:600;font-size:.95rem;">
+            <i class="bi bi-clock-history me-2" style="color:var(--red-secondary);" aria-hidden="true"></i>
+            Recent Requests
+          </div>
+          <a href="{% url 'hospital:request_management' %}"
+             style="font-size:.78rem;color:var(--red-secondary);text-decoration:none;font-weight:600;"
+             aria-label="View all blood requests">
+            View All <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </a>
+        </div>
+
+        <div style="overflow-x:auto;" role="region" aria-label="Recent blood requests table">
+        <table style="width:100%;border-collapse:collapse;" aria-label="Recent requests">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border-color);">
+              <th scope="col" style="padding:.75rem 1.5rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Request ID</th>
+              <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Blood</th>
+              <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Units</th>
+              <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Priority</th>
+              <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Status</th>
+              <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for req in recent_requests %}
+            <tr class="row-anim" style="border-bottom:1px solid var(--border-color);transition:background .15s;"
+                onmouseover="this.style.background='rgba(229,57,53,.04)'" onmouseout="this.style.background=''">
+              <td style="padding:.75rem 1.5rem;font-size:.82rem;font-weight:600;">
+                {{ req.request_id }}
+              </td>
+              <td style="padding:.75rem 1rem;">
+                <span style="font-family:'Poppins',sans-serif;font-weight:800;font-size:.95rem;color:var(--red-secondary);">
+                  {{ req.blood_group }}
+                </span>
+              </td>
+              <td style="padding:.75rem 1rem;font-size:.82rem;color:var(--text-muted);">
+                {{ req.units_required }}
+              </td>
+              <td style="padding:.75rem 1rem;">
+                {% if req.priority == 'emergency' %}
+                  <span class="bl-status-badge bl-status-critical">Emergency</span>
+                {% elif req.priority == 'urgent' %}
+                  <span class="bl-status-badge bl-status-warning">Urgent</span>
+                {% else %}
+                  <span class="bl-status-badge bl-status-info">Normal</span>
+                {% endif %}
+              </td>
+              <td style="padding:.75rem 1rem;">
+                {% if req.status == 'fulfilled' %}
+                  <span class="bl-status-badge bl-status-active">Fulfilled</span>
+                {% elif req.status == 'pending' %}
+                  <span class="bl-status-badge bl-status-warning">Pending</span>
+                {% elif req.status == 'in_transit' %}
+                  <span class="bl-status-badge bl-status-info">In Transit</span>
+                {% elif req.status == 'matched' %}
+                  <span class="bl-status-badge bl-status-info">Matched</span>
+                {% elif req.status == 'cancelled' %}
+                  <span class="bl-status-badge bl-status-critical">Cancelled</span>
+                {% else %}
+                  <span class="bl-status-badge bl-status-info">{{ req.get_status_display|default:req.status }}</span>
+                {% endif %}
+              </td>
+              <td style="padding:.75rem 1rem;font-size:.78rem;color:var(--text-muted);">
+                <time datetime="{{ req.created_at|date:'Y-m-d' }}">{{ req.created_at|date:"d M Y" }}</time>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" style="padding:3rem;text-align:center;">
+                <div style="margin-bottom:.75rem;font-size:2rem;" aria-hidden="true">🩸</div>
+                <div style="font-size:.875rem;color:var(--text-muted);margin-bottom:.5rem;">No blood requests yet.</div>
+                <a href="{% url 'hospital:create_request' %}"
+                   style="color:var(--red-secondary);text-decoration:none;font-weight:600;font-size:.82rem;">
+                  Create your first request →
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-lg-4">
+      <div class="bl-card fade-in" style="height:100%;">
+
+        <div style="font-family:'Poppins',sans-serif;font-weight:600;font-size:.95rem;margin-bottom:1rem;">
+          Quick Actions
+        </div>
+
+        <nav aria-label="Hospital quick actions" style="display:flex;flex-direction:column;gap:.65rem;">
+          <a href="{% url 'hospital:create_request' %}" class="btn-bl-primary" style="justify-content:center;padding:.7rem;">
+            <i class="bi bi-plus-circle" aria-hidden="true"></i> Create Blood Request
+          </a>
+          <a href="{% url 'hospital:request_management' %}" class="qa-btn">
+            <i class="bi bi-list-ul" aria-hidden="true"></i> Manage Requests
+          </a>
+          <a href="{% url 'emergency:sos' %}" class="qa-btn" style="border-color:rgba(229,57,53,.3);color:var(--red-secondary);">
+            <i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Emergency SOS
+          </a>
+          <a href="{% url 'analytics:dashboard' %}" class="qa-btn">
+            <i class="bi bi-bar-chart-line" aria-hidden="true"></i> Analytics
+          </a>
+        </nav>
+
+        <!-- Fulfillment Rate -->
+        <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border-color);">
+          <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:.35rem;">Fulfillment Rate</div>
+          <div style="font-family:'Poppins',sans-serif;font-weight:800;font-size:1.6rem;color:var(--success);margin-bottom:.5rem;"
+               data-count="{{ hospital.fulfillment_rate|default:0 }}"
+               aria-label="Fulfillment rate {{ hospital.fulfillment_rate|default:0 }} percent">
+            {{ hospital.fulfillment_rate|default:0 }}%
+          </div>
+          <div role="progressbar"
+               aria-valuenow="{{ hospital.fulfillment_rate|default:0 }}"
+               aria-valuemin="0" aria-valuemax="100"
+               aria-label="Fulfillment rate progress"
+               style="height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;">
+            <div style="height:100%;
+                        width:{{ hospital.fulfillment_rate|default:0 }}%;
+                        background:linear-gradient(90deg,var(--success),#4ade80);
+                        border-radius:4px;
+                        transition:width .8s cubic-bezier(.22,1,.36,1);">
+            </div>
+          </div>
+          <div style="font-size:.72rem;color:var(--text-muted);margin-top:.4rem;">
+            {{ fulfilled_requests }} of {{ total_requests }} requests fulfilled
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+{% block extra_js %}
+<script>
+// Count-up animation — targets elements with data-count attribute
+document.querySelectorAll('[data-count]').forEach(function(el) {
+  const target = parseInt(el.dataset.count, 10) || 0;
+  if (target === 0) return;
+  let current = 0;
+  const step = Math.max(1, Math.ceil(target / 45));
+  const timer = setInterval(function() {
+    current = Math.min(current + step, target);
+    // Preserve % suffix if present
+    el.textContent = el.textContent.includes('%')
+      ? current + '%'
+      : current.toLocaleString();
+    if (current >= target) clearInterval(timer);
+  }, 25);
+});
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,167 @@
+{% load static %}
+<!-- NOTIFICATION BELL — uses bloodlink.css design tokens, no hardcoded light-theme colors -->
+<div class="notification-bell-wrapper" style="position:relative;display:inline-block;">
+
+  <!-- Bell button -->
+  <button id="notifBell" class="btn-icon" onclick="toggleNotifPanel()" title="Notifications"
+    style="background:none;border:none;cursor:pointer;position:relative;padding:6px;color:var(--text-light);">
+    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+         viewBox="0 0 24 24">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </svg>
+    <span id="notifBadge" style="display:none;position:absolute;top:0;right:0;
+      background:var(--red-primary);color:#fff;border-radius:50%;
+      width:17px;height:17px;font-size:9px;font-weight:700;
+      align-items:center;justify-content:center;"></span>
+  </button>
+
+  <!-- Dropdown panel -->
+  <div id="notifPanel" style="display:none;position:absolute;right:0;top:115%;width:340px;
+    background:var(--bg-card);border:1px solid var(--glass-border);
+    border-radius:var(--radius-lg);box-shadow:0 12px 40px rgba(0,0,0,.45);
+    z-index:9999;overflow:hidden;">
+
+    <!-- Header -->
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border-color);
+      display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-family:'Poppins',sans-serif;font-weight:700;
+        font-size:0.85rem;color:var(--text-primary);">
+        <i class="bi bi-bell-fill" style="color:var(--red-secondary);margin-right:6px;"></i>
+        Notifications
+      </span>
+      <button onclick="markAllRead()" style="font-size:0.72rem;color:var(--red-secondary);
+        background:none;border:none;cursor:pointer;font-weight:600;padding:0;">
+        Mark all read
+      </button>
+    </div>
+
+    <!-- List -->
+    <div id="notifList" style="max-height:340px;overflow-y:auto;scrollbar-width:none;"></div>
+
+    <!-- Footer -->
+    <div style="padding:10px 16px;text-align:center;border-top:1px solid var(--border-color);">
+      <a href="{% url 'notifications:list' %}"
+         style="font-size:0.78rem;color:var(--red-secondary);text-decoration:none;font-weight:600;">
+        View all notifications <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+</div>
+
+<style>
+/* All colors use CSS variables — inherits the active theme automatically */
+.notif-item {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.notif-item:hover  { background: rgba(255,255,255,0.04); }
+.notif-item.unread {
+  background: rgba(229,57,53,0.07);
+  border-left: 3px solid var(--red-primary);
+}
+.notif-item.emergency {
+  background: rgba(229,57,53,0.12);
+  border-left: 3px solid var(--red-secondary);
+}
+.notif-title { font-weight: 600; font-size: 0.8rem;  color: var(--text-primary); margin-bottom: 2px; }
+.notif-msg   { font-size: 0.73rem; color: var(--text-muted);  line-height: 1.4; }
+.notif-time  { font-size: 0.68rem; color: var(--text-muted);  margin-top: 4px; opacity: 0.7; }
+.notif-empty { padding: 28px 16px; text-align: center; color: var(--text-muted); font-size: 0.8rem; }
+#notifList::-webkit-scrollbar { display: none; }
+</style>
+
+<script>
+(function () {
+  // Reads the CSRF token from the hidden {% csrf_token %} input rendered in base.html.
+  // NOTE: does NOT read document.cookie — CSRF_COOKIE_HTTPONLY=True in settings.py
+  // deliberately hides the csrftoken cookie from JS, so cookie-based reads always fail silently.
+  function getCsrfToken() {
+    const el = document.querySelector('[name=csrfmiddlewaretoken]');
+    return el ? el.value : '';
+  }
+
+  function refreshCount() {
+    fetch("{% url 'notifications:api_unread_count' %}", {
+      headers: { 'X-CSRFToken': getCsrfToken() }
+    })
+      .then(r => r.json())
+      .then(d => {
+        const badge = document.getElementById('notifBadge');
+        if (d.count > 0) {
+          badge.style.display = 'flex';
+          badge.textContent   = d.count > 99 ? '99+' : d.count;
+        } else {
+          badge.style.display = 'none';
+        }
+      })
+      .catch(() => {}); // silent fail — badge just won't update
+  }
+
+  window.toggleNotifPanel = function () {
+    const panel    = document.getElementById('notifPanel');
+    const isHidden = panel.style.display === 'none';
+    panel.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) loadNotifications();
+  };
+
+  function loadNotifications() {
+    fetch("{% url 'notifications:api_recent' %}")
+      .then(r => r.json())
+      .then(d => {
+        const list = document.getElementById('notifList');
+        if (!d.notifications.length) {
+          list.innerHTML = '<div class="notif-empty"><i class="bi bi-bell-slash" style="font-size:1.4rem;display:block;margin-bottom:6px;opacity:.4;"></i>No notifications yet</div>';
+          return;
+        }
+        list.innerHTML = d.notifications.map(n => `
+          <div class="notif-item ${n.is_read ? '' : 'unread'} ${n.priority === 'emergency' ? 'emergency' : ''}"
+               onclick="openNotif(${n.id}, '${n.url || ''}')">
+            <div class="notif-title">${n.title}</div>
+            <div class="notif-msg">${n.message}</div>
+            <div class="notif-time">${n.time}</div>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        document.getElementById('notifList').innerHTML =
+          '<div class="notif-empty">Could not load notifications.</div>';
+      });
+  }
+
+  window.openNotif = function (id, url) {
+    fetch(`/notifications/api/mark-read/${id}/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCsrfToken() }
+    }).then(() => {
+      if (url) window.location.href = url;
+    }).catch(() => {
+      if (url) window.location.href = url;
+    });
+  };
+
+  window.markAllRead = function () {
+    fetch("{% url 'notifications:api_mark_all_read' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCsrfToken() }
+    }).then(() => {
+      document.querySelectorAll('.notif-item.unread').forEach(el => el.classList.remove('unread'));
+      document.getElementById('notifBadge').style.display = 'none';
+    }).catch(() => {});
+  };
+
+  // Close panel when clicking outside
+  document.addEventListener('click', function (e) {
+    const wrapper = document.querySelector('.notification-bell-wrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+      document.getElementById('notifPanel').style.display = 'none';
+    }
+  });
+
+  // Poll every 30s
+  refreshCount();
+  setInterval(refreshCount, 30000);
+})();
+</script>

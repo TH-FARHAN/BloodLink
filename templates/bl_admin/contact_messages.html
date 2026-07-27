@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:fadeInUp .4s cubic-bezier(.22,1,.36,1) both}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+</style>
+{% endblock %}
+
+{% block title %}Contact Messages — BloodLink Admin{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container-fluid px-4">
+
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <a href="{% url 'bl_admin:dashboard' %}" style="font-size:0.875rem;color:var(--text-muted);text-decoration:none;">
+                <i class="bi bi-arrow-left me-1"></i>Dashboard
+            </a>
+            <h2 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.5rem;margin:0.25rem 0 0;">
+                Contact Messages
+            </h2>
+            <div style="font-size:0.8rem;color:var(--text-muted);">
+                {{ total }} total · {{ new_count }} new
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bl-card mb-3" style="padding:1rem;">
+        <form method="get" class="d-flex flex-wrap gap-3 align-items-end">
+            <div>
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select bl-input" style="min-width:160px;" onchange="this.form.submit()">
+                    <option value="">All Status</option>
+                    <option value="new" {% if status_filter == 'new' %}selected{% endif %}>New</option>
+                    <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                    <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </div>
+            {% if status_filter %}
+            <a href="{% url 'bl_admin:contact_messages' %}" class="btn-bl-secondary" style="padding:0.5rem 1rem;">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+        <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:rgba(255,255,255,0.03);border-bottom:1px solid var(--border-color);">
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">Sender</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">Subject</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">District</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">Received</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:center;">Status</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:center;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in messages_list %}
+                <tr class="row-anim" style="border-bottom:1px solid var(--border-color);"
+                    onmouseover="this.style.background='rgba(255,255,255,0.02)'"
+                    onmouseout="this.style.background='transparent'">
+                    <td style="padding:1rem 1.25rem;">
+                        <div style="font-weight:600;font-size:0.875rem;">{{ m.name }}</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);">{{ m.email }}</div>
+                        {% if m.phone %}
+                        <div style="font-size:0.72rem;color:var(--text-muted);">{{ m.phone }}</div>
+                        {% endif %}
+                    </td>
+                    <td style="padding:1rem 1.25rem;font-size:0.875rem;">
+                        {{ m.subject }}
+                        <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.25rem;max-width:280px;
+                                    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            {{ m.message }}
+                        </div>
+                    </td>
+                    <td style="padding:1rem 1.25rem;font-size:0.875rem;color:var(--text-muted);">
+                        {{ m.district|default:"—"|title }}
+                    </td>
+                    <td style="padding:1rem 1.25rem;font-size:0.82rem;color:var(--text-muted);">
+                        {{ m.created_at|date:"d M Y, H:i" }}
+                    </td>
+                    <td style="padding:1rem 1.25rem;text-align:center;">
+                        <span class="bl-badge
+                            {% if m.status == 'new' %}bl-badge-critical
+                            {% elif m.status == 'in_progress' %}bl-badge-medium
+                            {% else %}bl-badge-good{% endif %}">
+                            {% if m.status == 'new' %}🆕 New
+                            {% elif m.status == 'in_progress' %}⏳ In Progress
+                            {% else %}✅ Resolved{% endif %}
+                        </span>
+                    </td>
+                    <td style="padding:1rem 1.25rem;text-align:center;">
+                        <form method="post" action="{% url 'bl_admin:update_message_status' m.id %}"
+                              style="display:inline-flex;gap:0.4rem;align-items:center;">
+                            {% csrf_token %}
+                            <select name="status" class="form-select bl-input"
+                                    style="font-size:0.75rem;padding:0.25rem 0.5rem;min-width:120px;"
+                                    onchange="this.form.submit()">
+                                <option value="new" {% if m.status == 'new' %}selected{% endif %}>New</option>
+                                <option value="in_progress" {% if m.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                <option value="resolved" {% if m.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                            </select>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="padding:3rem;text-align:center;color:var(--text-muted);">
+                        No contact messages yet
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}

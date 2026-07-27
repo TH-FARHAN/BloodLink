@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes countPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Blood Bank Registration — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+<div class="row justify-content-center">
+<div class="col-lg-7">
+
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <div class="bl-badge mb-2">
+            <i class="bi bi-droplet-half"></i> Blood Bank Module
+        </div>
+        <h2 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.75rem;">
+            Register Blood Bank
+        </h2>
+        <p style="color:var(--text-muted);font-size:0.875rem;">
+            Join BloodLink's Keralam blood bank network
+        </p>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+    {% for message in messages %}
+    <div class="bl-alert bl-alert-{{ message.tags }} mb-3">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="bl-card fade-in">
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        <!-- Bank Name -->
+        <div class="mb-3">
+            <label class="form-label">Blood Bank Name</label>
+            <input type="text" name="bank_name" class="bl-input"
+                   placeholder="e.g. Kerala State Blood Bank"
+                   required>
+        </div>
+
+        <!-- License Number -->
+        <div class="mb-3">
+            <label class="form-label">License Number</label>
+            <input type="text" name="license_number" class="bl-input"
+                   placeholder="e.g. KER/BB/2024/001"
+                   required>
+        </div>
+
+        <!-- District & Phone -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label">District</label>
+                <select name="district" class="bl-input" required>
+                    <option value="">Select District</option>
+                    <option value="thiruvananthapuram">Thiruvananthapuram</option>
+                    <option value="kollam">Kollam</option>
+                    <option value="pathanamthitta">Pathanamthitta</option>
+                    <option value="alappuzha">Alappuzha</option>
+                    <option value="kottayam">Kottayam</option>
+                    <option value="idukki">Idukki</option>
+                    <option value="ernakulam">Ernakulam</option>
+                    <option value="thrissur">Thrissur</option>
+                    <option value="palakkad">Palakkad</option>
+                    <option value="malappuram">Malappuram</option>
+                    <option value="kozhikode">Kozhikode</option>
+                    <option value="wayanad">Wayanad</option>
+                    <option value="kannur">Kannur</option>
+                    <option value="kasaragod">Kasaragod</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Phone Number</label>
+                <input type="tel" name="phone" class="bl-input"
+                       placeholder="+91 XXXXX XXXXX"
+                       required>
+            </div>
+        </div>
+
+        <!-- Email -->
+        <div class="mb-3">
+            <label class="form-label">Official Email</label>
+            <input type="email" name="email" class="bl-input"
+                   placeholder="bloodbank@example.com"
+                   required>
+        </div>
+
+        <!-- Address -->
+        <div class="mb-3">
+            <label class="form-label">Full Address</label>
+            <textarea name="address" class="bl-input" rows="3"
+                      placeholder="Street, City, PIN Code"
+                      required></textarea>
+        </div>
+
+        <!-- Coordinates -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label class="form-label">
+                    Latitude
+                    <span style="font-size:0.72rem;color:var(--text-muted);">(optional)</span>
+                </label>
+                <input type="number" name="latitude" class="bl-input"
+                       placeholder="e.g. 11.258" step="any">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">
+                    Longitude
+                    <span style="font-size:0.72rem;color:var(--text-muted);">(optional)</span>
+                </label>
+                <input type="number" name="longitude" class="bl-input"
+                       placeholder="e.g. 75.781" step="any">
+            </div>
+        </div>
+
+        <button type="submit" class="btn-bl-primary w-100"
+                style="justify-content:center;padding:0.75rem;">
+            <i class="bi bi-droplet-half"></i>
+            Register Blood Bank
+        </button>
+
+    </form>
+    </div>
+
+    <div class="text-center mt-3"
+         style="font-size:0.8rem;color:var(--text-muted);">
+        Already registered?
+        <a href="{% url 'bloodbank:dashboard' %}"
+           style="color:var(--red-secondary);text-decoration:none;font-weight:600;">
+           Go to Dashboard
+        </a>
+    </div>
+
+</div>
+</div>
+</div>
+</div>
+{% endblock %}

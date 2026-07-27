@@ -1,0 +1,379 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+
+/* Hospital dropdown */
+#hospital-dropdown{
+  position:absolute;left:0;right:0;top:100%;
+  background:var(--bg-card,#0e1c2f);
+  border:1px solid var(--border-color,rgba(255,255,255,.1));border-top:none;
+  border-radius:0 0 10px 10px;z-index:999;max-height:280px;overflow-y:auto;
+  box-shadow:0 8px 32px rgba(0,0,0,.35);
+}
+.hospital-item{
+  padding:.75rem 1rem;cursor:pointer;font-size:.875rem;
+  border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s;
+}
+.hospital-item:hover,.hospital-item.active{background:rgba(229,57,53,.1);}
+.hospital-item .h-name{font-weight:600;color:var(--text-primary,#e8ecf1);}
+.hospital-item .h-meta{font-size:.72rem;color:var(--text-muted,#7a8699);margin-top:.1rem;}
+.hospital-wrap{position:relative;}
+
+/* Spinner */
+.bl-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(229,57,53,.3);
+  border-top-color:var(--red-primary,#E53935);border-radius:50%;
+  animation:spin .7s linear infinite;vertical-align:middle;margin-right:.4rem;}
+
+/* Field error */
+.field-error{font-size:.75rem;color:#E53935;margin-top:.3rem;display:none;}
+.field-error.show{display:block;}
+.bl-input.is-invalid{border-color:#E53935 !important;}
+
+/* Status badges */
+.status-pending{background:rgba(245,158,11,.15);color:#F59E0B;border:1px solid rgba(245,158,11,.3);}
+.status-confirmed{background:rgba(34,197,94,.15);color:#22C55E;border:1px solid rgba(34,197,94,.3);}
+.status-cancelled{background:rgba(229,57,53,.15);color:#E53935;border:1px solid rgba(229,57,53,.3);}
+.status-badge{display:inline-block;padding:.15rem .6rem;border-radius:6px;font-size:.72rem;font-weight:600;}
+
+/* Eligibility warning */
+.elig-warn{background:rgba(229,57,53,.07);border:1px solid rgba(229,57,53,.25);border-radius:10px;padding:.875rem 1rem;margin-bottom:1rem;}
+</style>
+{% endblock %}
+
+{% block title %}Book Appointment — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+  <!-- Breadcrumb -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'donor:dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:.875rem;">
+      <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+    <span style="color:var(--border-color);">/</span>
+    <span style="font-size:.875rem;">Book Appointment</span>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ===== BOOKING FORM ===== -->
+    <div class="col-lg-7">
+      <div class="bl-card fade-in">
+        <div style="font-weight:700;font-size:1.1rem;margin-bottom:1.5rem;">
+          <i class="bi bi-calendar-plus text-red me-2"></i>Schedule Blood Donation
+        </div>
+
+        <!-- Eligibility warning -->
+        {% if not can_donate %}
+        <div class="elig-warn">
+          <i class="bi bi-exclamation-triangle-fill" style="color:var(--red-primary);"></i>
+          <strong style="color:var(--red-secondary);">Not yet eligible.</strong>
+          You need a 90-day gap between donations.
+          {% if profile.next_eligible_date %}
+          Next eligible date: <strong>{{ profile.next_eligible_date }}</strong>.
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Server-side errors from Django (only error messages, no success) -->
+        {% if messages %}
+          {% for message in messages %}
+            {% if message.tags == 'error' %}
+            <div class="elig-warn mb-3">
+              <i class="bi bi-exclamation-circle-fill" style="color:var(--red-primary);"></i>
+              {{ message }}
+            </div>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+
+        <form method="post" id="appt-form" novalidate>
+          {% csrf_token %}
+
+          <!-- District -->
+          <div class="mb-3">
+            <label class="form-label">District <span style="color:var(--red-primary);">*</span></label>
+            <select name="district" id="district-select" class="form-select bl-input" required>
+              <option value="">Select District</option>
+              {% for d in kerala_districts %}
+              <option value="{{ d }}" {% if form_data.district == d %}selected{% endif %}>
+                {{ d|title }}
+              </option>
+              {% endfor %}
+            </select>
+            <div class="field-error" id="err-district">Please select a district.</div>
+          </div>
+
+          <!-- Hospital / Blood Bank -->
+          <div class="mb-3">
+            <label class="form-label">
+              Hospital / Blood Bank
+              <span style="color:var(--red-primary);">*</span>
+              
+            </label>
+            <div class="hospital-wrap">
+              <input type="text" id="hospital-input" name="hospital_name"
+                class="form-control bl-input" autocomplete="off"
+                placeholder="Select district first, then search here…"
+                value="{{ form_data.hospital_name|default:'' }}"
+                {% if not form_data.district %}disabled{% endif %}>
+              <div id="hospital-dropdown" style="display:none;"></div>
+            </div>
+            <div id="hospital-hint" style="font-size:.72rem;color:var(--text-muted);margin-top:.35rem;">
+              {% if form_data.district %}
+                Showing hospitals/blood banks in <strong>{{ form_data.district|title }}</strong>.
+              {% else %}
+                Choose a district to see available hospitals and blood banks.
+              {% endif %}
+            </div>
+            <div class="field-error" id="err-hospital">Please select or enter a hospital name.</div>
+            <input type="hidden" id="hospital-place-id" name="hospital_place_id" value="{{ form_data.hospital_place_id|default:'' }}">
+          </div>
+
+          <!-- Date & Time -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label">Appointment Date <span style="color:var(--red-primary);">*</span></label>
+              <input type="date" id="appt-date" name="appointment_date" class="form-control bl-input"
+                min="{{ today }}" value="{{ form_data.appointment_date|default:'' }}">
+              <div class="field-error" id="err-date">Please select a valid future date.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Preferred Time <span style="color:var(--red-primary);">*</span></label>
+              <input type="time" id="appt-time" name="appointment_time" class="form-control bl-input"
+                value="{{ form_data.appointment_time|default:'' }}">
+              <div class="field-error" id="err-time">Please select a time.</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-bl-primary w-100" id="submit-btn"
+            style="justify-content:center;padding:.875rem;"
+            {% if not can_donate %}disabled title="You are not yet eligible to donate"{% endif %}>
+            <i class="bi bi-calendar-check"></i>
+            Confirm Appointment
+          </button>
+
+          {% if not can_donate %}
+          <p style="text-align:center;font-size:.75rem;color:var(--text-muted);margin-top:.5rem;">
+            Button is disabled until you are eligible to donate.
+          </p>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT COLUMN ===== -->
+    <div class="col-lg-5">
+
+      <!-- Upcoming Appointments -->
+      <div class="bl-card fade-in s1">
+        <div style="font-weight:700;font-size:1rem;margin-bottom:1rem;">
+          <i class="bi bi-calendar-event text-red me-2"></i>Your Upcoming Appointments
+        </div>
+
+        {% if upcoming %}
+          {% for appt in upcoming %}
+          <div style="display:flex;gap:1rem;padding:.875rem;background:rgba(255,255,255,.03);border:1px solid var(--border-color);border-radius:var(--radius-md);margin-bottom:.625rem;">
+            <div style="background:rgba(229,57,53,.1);border:1px solid rgba(229,57,53,.2);border-radius:8px;padding:.5rem .75rem;text-align:center;min-width:50px;flex-shrink:0;">
+              <div style="font-family:'Poppins',sans-serif;font-size:1.25rem;font-weight:700;color:var(--red-primary);line-height:1;">{{ appt.appointment_date|date:"d" }}</div>
+              <div style="font-size:.65rem;color:var(--text-muted);text-transform:uppercase;">{{ appt.appointment_date|date:"M" }}</div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:600;font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ appt.hospital_name }}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">{{ appt.appointment_time }} · {{ appt.district|title }}</div>
+              <span class="status-badge mt-1
+                {% if appt.status == 'confirmed' %}status-confirmed
+                {% elif appt.status == 'cancelled' %}status-cancelled
+                {% else %}status-pending{% endif %}">
+                {{ appt.get_status_display }}
+              </span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+            <div style="font-size:2.5rem;margin-bottom:.5rem;">📅</div>
+            <div style="font-size:.875rem;">No upcoming appointments</div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Before You Donate -->
+      <div class="bl-card mt-3 fade-in s2">
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:.75rem;">
+          <i class="bi bi-lightbulb text-red me-2"></i>Before You Donate
+        </div>
+        <ul style="list-style:none;padding:0;margin:0;">
+          <li style="display:flex;align-items:flex-start;gap:.5rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;"><i class="bi bi-check-circle-fill" style="color:var(--success);margin-top:1px;flex-shrink:0;"></i>Drink plenty of water before donation</li>
+          <li style="display:flex;align-items:flex-start;gap:.5rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;"><i class="bi bi-check-circle-fill" style="color:var(--success);margin-top:1px;flex-shrink:0;"></i>Eat a healthy meal 2–3 hours before</li>
+          <li style="display:flex;align-items:flex-start;gap:.5rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;"><i class="bi bi-check-circle-fill" style="color:var(--success);margin-top:1px;flex-shrink:0;"></i>Get a good night's sleep</li>
+          <li style="display:flex;align-items:flex-start;gap:.5rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;"><i class="bi bi-check-circle-fill" style="color:var(--success);margin-top:1px;flex-shrink:0;"></i>Avoid alcohol 24 hours before</li>
+          <li style="display:flex;align-items:flex-start;gap:.5rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;"><i class="bi bi-check-circle-fill" style="color:var(--success);margin-top:1px;flex-shrink:0;"></i>Bring a valid ID</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  // All registered hospitals & blood banks from BloodLink DB
+  const ALL_PLACES = {{ registered_places|safe }};
+
+  const districtSelect = document.getElementById('district-select');
+  const hospitalInput  = document.getElementById('hospital-input');
+  const dropdown       = document.getElementById('hospital-dropdown');
+  const hint           = document.getElementById('hospital-hint');
+  const placeIdField   = document.getElementById('hospital-place-id');
+
+  let currentDistrict = districtSelect.value || '';
+  let filtered        = [];
+
+  /* ── District change ── */
+  districtSelect.addEventListener('change', function () {
+    currentDistrict     = this.value;
+    hospitalInput.value = '';
+    placeIdField.value  = '';
+    dropdown.style.display = 'none';
+    clearFieldError('district');
+
+    if (currentDistrict) {
+      hospitalInput.disabled    = false;
+      hospitalInput.placeholder = 'Type to search or select…';
+      hint.innerHTML = 'Showing only registered BloodLink hospitals & blood banks in <strong>'
+                     + titleCase(currentDistrict) + '</strong>.';
+      filtered = ALL_PLACES.filter(p => p.district === currentDistrict);
+      renderDropdown(filtered);
+    } else {
+      hospitalInput.disabled    = true;
+      hospitalInput.placeholder = 'Select district first…';
+      hint.textContent = 'Choose a district to see registered hospitals and blood banks.';
+      filtered = [];
+    }
+  });
+
+  /* ── Typing filter ── */
+  hospitalInput.addEventListener('input', function () {
+    placeIdField.value = '';
+    clearFieldError('hospital');
+    const q = this.value.trim().toLowerCase();
+    const results = q
+      ? filtered.filter(p => p.name.toLowerCase().includes(q) || p.address.toLowerCase().includes(q))
+      : filtered;
+    renderDropdown(results);
+  });
+
+  hospitalInput.addEventListener('focus', function () {
+    if (currentDistrict) renderDropdown(filtered);
+  });
+
+  /* ── Keyboard nav ── */
+  let activeIndex = -1;
+  hospitalInput.addEventListener('keydown', function (e) {
+    const items = dropdown.querySelectorAll('.hospital-item[data-id]');
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); activeIndex = Math.min(activeIndex + 1, items.length - 1); highlight(items); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeIndex = Math.max(activeIndex - 1, 0); highlight(items); }
+    else if (e.key === 'Enter' && activeIndex >= 0) { e.preventDefault(); items[activeIndex].click(); }
+    else if (e.key === 'Escape') closeDropdown();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.hospital-wrap')) closeDropdown();
+  });
+
+  /* ── Render dropdown ── */
+  function renderDropdown(results) {
+    dropdown.innerHTML = '';
+    activeIndex = -1;
+
+    if (!results.length) {
+      dropdown.innerHTML = '<div class="hospital-item" style="color:var(--text-muted);cursor:default;">'
+        + (currentDistrict ? '⚠️ No registered BloodLink facilities in this district yet.' : '')
+        + '</div>';
+      dropdown.style.display = 'block';
+      return;
+    }
+
+    results.forEach(function (r) {
+      const div = document.createElement('div');
+      div.className  = 'hospital-item';
+      div.dataset.id = r.id;
+      const icon = r.type === 'bloodbank' ? '🩸' : '🏥';
+      const tag  = r.type === 'bloodbank' ? 'Blood Bank' : 'Hospital';
+      div.innerHTML  = '<div class="h-name">' + icon + ' ' + esc(r.name) + '</div>'
+                     + '<div class="h-meta">' + tag + (r.address ? ' · ' + esc(r.address) : '') + '</div>';
+      div.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        hospitalInput.value = r.name;
+        placeIdField.value  = r.id;
+        clearFieldError('hospital');
+        closeDropdown();
+      });
+      dropdown.appendChild(div);
+    });
+    dropdown.style.display = 'block';
+  }
+
+  function closeDropdown()   { dropdown.style.display = 'none'; activeIndex = -1; }
+  function highlight(items)  { items.forEach((el, i) => el.classList.toggle('active', i === activeIndex)); if (items[activeIndex]) items[activeIndex].scrollIntoView({block:'nearest'}); }
+  function titleCase(s)      { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function esc(s)            { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  /* ── Field error helpers ── */
+  function showFieldError(field, msg) {
+    const el = document.getElementById('err-' + field);
+    const inp = {district: districtSelect, hospital: hospitalInput,
+                 date: document.getElementById('appt-date'),
+                 time: document.getElementById('appt-time')}[field];
+    if (el)  { el.textContent = msg; el.classList.add('show'); }
+    if (inp) inp.classList.add('is-invalid');
+  }
+  function clearFieldError(field) {
+    const el = document.getElementById('err-' + field);
+    const inp = {district: districtSelect, hospital: hospitalInput,
+                 date: document.getElementById('appt-date'),
+                 time: document.getElementById('appt-time')}[field];
+    if (el)  el.classList.remove('show');
+    if (inp) inp.classList.remove('is-invalid');
+  }
+
+  /* ── Form validation ── */
+  document.getElementById('appt-form').addEventListener('submit', function (e) {
+    let valid = true;
+    if (!districtSelect.value) { showFieldError('district', 'Please select a district.'); valid = false; } else clearFieldError('district');
+    if (!hospitalInput.value.trim()) { showFieldError('hospital', 'Please select a hospital or blood bank.'); valid = false; } else clearFieldError('hospital');
+    if (!placeIdField.value) { showFieldError('hospital', 'Please select from the list — only registered BloodLink facilities allowed.'); valid = false; }
+    const dateVal = document.getElementById('appt-date').value;
+    if (!dateVal) { showFieldError('date', 'Please select an appointment date.'); valid = false; }
+    else { const d = new Date(dateVal), t = new Date(); t.setHours(0,0,0,0); if (d < t) { showFieldError('date', 'Date cannot be in the past.'); valid = false; } else clearFieldError('date'); }
+    if (!document.getElementById('appt-time').value) { showFieldError('time', 'Please select a preferred time.'); valid = false; } else clearFieldError('time');
+    if (!valid) e.preventDefault();
+  });
+
+  districtSelect.addEventListener('change', () => clearFieldError('district'));
+  document.getElementById('appt-date').addEventListener('change', () => clearFieldError('date'));
+  document.getElementById('appt-time').addEventListener('change', () => clearFieldError('time'));
+
+  // On page load — if district already selected (form re-render after error), populate list
+  if (currentDistrict) {
+    filtered = ALL_PLACES.filter(p => p.district === currentDistrict);
+  }
+})();
+</script>
+{% endblock %}

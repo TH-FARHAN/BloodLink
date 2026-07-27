@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+
+/* ── Action Buttons ─────────────────────────────────────── */
+.action-form { display: inline; }
+.btn-approve {
+  display: flex; align-items: center; justify-content: center;
+  gap: .45rem; flex: 1;
+  padding: .6rem; border: none; border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #1a7a2e, #22C55E);
+  color: #fff; font-weight: 700; font-size: .82rem;
+  cursor: pointer; transition: all .2s;
+  box-shadow: 0 4px 14px rgba(34,197,94,.3);
+}
+.btn-approve:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(34,197,94,.45); }
+.btn-reject {
+  display: flex; align-items: center; justify-content: center;
+  gap: .45rem; flex: 1;
+  padding: .6rem; border: 1px solid rgba(229,57,53,.35);
+  border-radius: var(--radius-md);
+  background: rgba(229,57,53,.08);
+  color: var(--red-secondary); font-weight: 700; font-size: .82rem;
+  cursor: pointer; transition: all .2s;
+}
+.btn-reject:hover { background: rgba(229,57,53,.15); border-color: rgba(229,57,53,.55); transform: translateY(-2px); }
+
+/* ── Info rows ──────────────────────────────────────────── */
+.info-label { font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.3rem; }
+.info-value { font-weight:600;font-size:.875rem; }
+
+/* ── Confirm modal ──────────────────────────────────────── */
+.confirm-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.65); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+.confirm-overlay.show { display: flex; }
+.confirm-box {
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: 20px; padding: 2rem; max-width: 400px; width: 92%;
+  text-align: center;
+  box-shadow: 0 32px 80px rgba(0,0,0,.5);
+  animation: fadeInUp .3s cubic-bezier(.22,1,.36,1);
+}
+.confirm-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+.confirm-title { font-family:'Poppins',sans-serif; font-weight:700; font-size:1.1rem; margin-bottom:.5rem; }
+.confirm-msg { font-size:.82rem; color:var(--text-muted); margin-bottom:1.5rem; line-height:1.6; }
+</style>
+{% endblock %}
+
+{% block title %}User Detail — BloodLink Admin{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container px-4">
+
+  <!-- Breadcrumb -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'bl_admin:users' %}" style="color:var(--text-muted);text-decoration:none;font-size:.875rem;">
+      <i class="bi bi-arrow-left me-1"></i>All Users
+    </a>
+    <span style="color:var(--border-color);">/</span>
+    <span style="font-size:.875rem;">User Detail</span>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Left: Profile Card -->
+    <div class="col-lg-4">
+      <div class="bl-card text-center fade-in">
+        <div style="width:80px;height:80px;background:rgba(229,57,53,0.1);border:2px solid rgba(229,57,53,0.25);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;margin:0 auto 1rem;">👤</div>
+
+        <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.25rem;">
+          {{ profile_user.get_full_name|default:profile_user.username }}
+        </div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem;">
+          @{{ profile_user.username }}
+        </div>
+        <div class="d-flex justify-content-center gap-2 mt-2">
+          <span class="bl-badge bl-badge-medium">{{ profile_user.get_role_display }}</span>
+          <span class="bl-badge {% if profile_user.is_verified %}bl-badge-good{% else %}bl-badge-critical{% endif %}">
+            {% if profile_user.is_verified %}Verified{% else %}Pending{% endif %}
+          </span>
+        </div>
+
+        {% if profile_user.blood_group %}
+        <div style="font-family:'Poppins',sans-serif;font-size:2rem;font-weight:800;color:var(--red-primary);margin-top:1rem;">
+          {{ profile_user.blood_group }}
+        </div>
+        {% endif %}
+
+        <!-- ✅ FIXED: Approve / Reject via POST with CSRF — no longer GET requests -->
+        {% if not profile_user.is_verified %}
+        <div class="d-flex gap-2 mt-3">
+
+          {# APPROVE — POST form with CSRF #}
+          <form method="post" action="{% url 'bl_admin:approve_user' profile_user.id %}" class="action-form" id="form-approve">
+            {% csrf_token %}
+            <button type="button" class="btn-approve"
+                    onclick="showConfirm('approve', '{{ profile_user.get_full_name|default:profile_user.username|escapejs }}')">
+              <i class="bi bi-check-circle"></i> Approve
+            </button>
+          </form>
+
+          {# REJECT — POST form with CSRF #}
+          <form method="post" action="{% url 'bl_admin:reject_user' profile_user.id %}" class="action-form" id="form-reject">
+            {% csrf_token %}
+            <button type="button" class="btn-reject"
+                    onclick="showConfirm('reject', '{{ profile_user.get_full_name|default:profile_user.username|escapejs }}')">
+              <i class="bi bi-x-circle"></i> Reject
+            </button>
+          </form>
+
+        </div>
+        {% else %}
+        <div class="mt-3" style="font-size:.8rem;color:var(--success);">
+          <i class="bi bi-check-circle-fill me-1"></i>Account Verified
+        </div>
+
+        {# Allow re-rejection of an already-verified account if needed #}
+        <form method="post" action="{% url 'bl_admin:reject_user' profile_user.id %}" class="mt-2">
+          {% csrf_token %}
+          <button type="submit" class="btn-reject w-100"
+                  onclick="return confirm('Revoke verification for {{ profile_user.username|escapejs }}?')">
+            <i class="bi bi-x-circle"></i> Revoke Verification
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right: Details -->
+    <div class="col-lg-8">
+
+      <!-- User Info -->
+      <div class="bl-card mb-3 fade-in s1">
+        <div style="font-weight:700;font-size:1rem;margin-bottom:1rem;">
+          <i class="bi bi-person text-red me-2"></i>User Information
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="info-label">Email</div>
+            <div class="info-value">{{ profile_user.email|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Phone</div>
+            <div class="info-value">{{ profile_user.phone|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">District</div>
+            <div class="info-value">{{ profile_user.district|title|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Joined</div>
+            <div class="info-value">{{ profile_user.date_joined|date:"d M Y" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Last Login</div>
+            <div class="info-value">{{ profile_user.last_login|date:"d M Y, H:i"|default:"Never" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Account Status</div>
+            <div class="info-value">
+              {% if profile_user.is_active %}
+                <span class="bl-badge bl-badge-good">Active</span>
+              {% else %}
+                <span class="bl-badge bl-badge-critical">Disabled</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Donor Profile -->
+      {% if donor_profile %}
+      <div class="bl-card mb-3 fade-in s1">
+        <div style="font-weight:700;font-size:1rem;margin-bottom:1rem;">
+          <i class="bi bi-droplet text-red me-2"></i>Donor Profile
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="info-label">Donor ID</div>
+            <div class="info-value" style="color:var(--red-secondary);">{{ donor_profile.donor_id }}</div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-label">Total Donations</div>
+            <div class="info-value" style="color:var(--success);">{{ donor_profile.total_donations }}</div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-label">Reliability Score</div>
+            <div class="info-value" style="color:var(--warning);">{{ donor_profile.reliability_score }}/100</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Availability</div>
+            <div class="info-value">
+              <span class="bl-badge {% if donor_profile.availability_status == 'available' %}bl-badge-good{% elif donor_profile.availability_status == 'busy' %}bl-badge-medium{% else %}bl-badge-critical{% endif %}">
+                {{ donor_profile.get_availability_status_display|default:donor_profile.availability_status }}
+              </span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Next Eligible</div>
+            <div class="info-value">{{ donor_profile.next_eligible_date|date:"d M Y"|default:"Eligible Now" }}</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Hospital Profile -->
+      {% if hospital_profile %}
+      <div class="bl-card fade-in s2">
+        <div style="font-weight:700;font-size:1rem;margin-bottom:1rem;">
+          <i class="bi bi-hospital text-red me-2"></i>Hospital Profile
+        </div>
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="info-label">Hospital Name</div>
+            <div class="info-value" style="font-size:1rem;">{{ hospital_profile.hospital_name }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Type</div>
+            <div class="info-value">{{ hospital_profile.get_hospital_type_display|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Registration No.</div>
+            <div class="info-value">{{ hospital_profile.registration_number|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="info-label">Status</div>
+            <div class="info-value">
+              <span class="bl-badge {% if hospital_profile.status == 'active' %}bl-badge-good{% else %}bl-badge-medium{% endif %}">
+                {{ hospital_profile.status|title }}
+              </span>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="info-label">Address</div>
+            <div class="info-value" style="font-weight:400;color:var(--text-light);">{{ hospital_profile.address|default:"—" }}</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ✅ Confirmation Modal -->
+<div class="confirm-overlay" id="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">⚙️</div>
+    <div class="confirm-title" id="confirm-title">Confirm Action</div>
+    <div class="confirm-msg" id="confirm-msg">Are you sure?</div>
+    <div class="d-flex gap-2">
+      <button onclick="cancelConfirm()" class="btn-bl-secondary" style="flex:1;justify-content:center;padding:.65rem;">
+        Cancel
+      </button>
+      <button onclick="submitConfirm()" id="confirm-ok-btn" class="btn-bl-primary" style="flex:1;justify-content:center;padding:.65rem;">
+        Confirm
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+let pendingAction = null;
+
+function showConfirm(action, name) {
+  pendingAction = action;
+  const overlay = document.getElementById('confirm-overlay');
+  const icon    = document.getElementById('confirm-icon');
+  const title   = document.getElementById('confirm-title');
+  const msg     = document.getElementById('confirm-msg');
+  const btn     = document.getElementById('confirm-ok-btn');
+
+  if (action === 'approve') {
+    icon.textContent  = '✅';
+    title.textContent = 'Approve User';
+    msg.textContent   = 'Approve access for ' + name + '? They will be able to use BloodLink immediately.';
+    btn.style.background = 'linear-gradient(135deg,#1a7a2e,#22C55E)';
+    btn.textContent = 'Yes, Approve';
+  } else {
+    icon.textContent  = '⛔';
+    title.textContent = 'Reject / Revoke User';
+    msg.textContent   = 'Reject access for ' + name + '? This will prevent them from using the platform.';
+    btn.style.background = 'linear-gradient(135deg,#9B0E1A,#E53935)';
+    btn.textContent = 'Yes, Reject';
+  }
+
+  overlay.classList.add('show');
+}
+
+function cancelConfirm() {
+  document.getElementById('confirm-overlay').classList.remove('show');
+  pendingAction = null;
+}
+
+function submitConfirm() {
+  if (pendingAction === 'approve') {
+    document.getElementById('form-approve').submit();
+  } else if (pendingAction === 'reject') {
+    document.getElementById('form-reject').submit();
+  }
+}
+
+// Close on overlay click
+document.getElementById('confirm-overlay').addEventListener('click', function(e) {
+  if (e.target === this) cancelConfirm();
+});
+
+// Close on Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') cancelConfirm();
+});
+</script>
+{% endblock %}

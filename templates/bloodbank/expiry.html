@@ -1,0 +1,289 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes countPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Expiry Monitoring — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+    <!-- Breadcrumb -->
+    <div class="d-flex align-items-center gap-2 mb-4"
+         style="font-size:0.875rem;color:var(--text-muted);">
+        <a href="{% url 'bloodbank:dashboard' %}"
+           style="color:var(--text-muted);text-decoration:none;">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <span style="color:var(--border-color);">/</span>
+        <span>Expiry Monitoring</span>
+    </div>
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <div class="bl-badge mb-1">
+                <i class="bi bi-clock-history"></i> Expiry Monitor
+            </div>
+            <h2 style="font-family:'Poppins',sans-serif;font-weight:700;
+                       font-size:1.4rem;margin:0;">
+                Expiry Monitoring
+            </h2>
+            <div style="font-size:0.8rem;color:var(--text-muted);">
+                Today: {{ today }}
+            </div>
+        </div>
+        <a href="{% url 'bloodbank:add_units' %}" class="btn-bl-primary">
+            <i class="bi bi-plus-circle"></i> Add Units
+        </a>
+    </div>
+
+    <!-- Already Expired -->
+    {% if already_expired %}
+    <div style="margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="width:10px;height:10px;border-radius:50%;
+                        background:var(--red-primary);"></div>
+            <span style="font-family:'Poppins',sans-serif;font-weight:600;
+                         font-size:0.9rem;color:var(--red-secondary);">
+                Already Expired ({{ already_expired.count }})
+            </span>
+        </div>
+        <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                    <th style="padding:0.75rem 1.5rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Unit ID</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Blood</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Expired On</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for unit in already_expired %}
+            <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                <td style="padding:0.75rem 1.5rem;font-size:0.82rem;
+                           font-weight:600;">{{ unit.unit_id }}</td>
+                <td style="padding:0.75rem 1rem;">
+                    <span style="font-family:'Poppins',sans-serif;font-weight:700;
+                                 color:var(--red-secondary);">
+                        {{ unit.blood_group }}
+                    </span>
+                </td>
+                <td style="padding:0.75rem 1rem;font-size:0.82rem;
+                           color:var(--red-secondary);">
+                    {{ unit.expiry_date }}
+                </td>
+                <td style="padding:0.75rem 1rem;">
+                    <button class="update-status-btn"
+                            data-unit-id="{{ unit.unit_id }}"
+                            data-status="discarded"
+                            style="background:rgba(229,57,53,0.1);
+                                   border:1px solid rgba(229,57,53,0.3);
+                                   color:var(--red-secondary);
+                                   border-radius:var(--radius-sm);
+                                   padding:0.25rem 0.6rem;
+                                   font-size:0.75rem;font-weight:600;
+                                   cursor:pointer;">
+                        Discard
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Expiring in 3 Days -->
+    {% if expiring_3days %}
+    <div style="margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="width:10px;height:10px;border-radius:50%;
+                        background:var(--warning);"></div>
+            <span style="font-family:'Poppins',sans-serif;font-weight:600;
+                         font-size:0.9rem;color:var(--warning);">
+                Expiring in 3 Days ({{ expiring_3days.count }})
+            </span>
+        </div>
+        <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                    <th style="padding:0.75rem 1.5rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Unit ID</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Blood</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Expiry Date</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Days Left</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for unit in expiring_3days %}
+            <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                <td style="padding:0.75rem 1.5rem;font-size:0.82rem;
+                           font-weight:600;">{{ unit.unit_id }}</td>
+                <td style="padding:0.75rem 1rem;">
+                    <span style="font-family:'Poppins',sans-serif;font-weight:700;
+                                 color:var(--red-secondary);">
+                        {{ unit.blood_group }}
+                    </span>
+                </td>
+                <td style="padding:0.75rem 1rem;font-size:0.82rem;
+                           color:var(--warning);">
+                    {{ unit.expiry_date }}
+                </td>
+                <td style="padding:0.75rem 1rem;">
+                    <span class="bl-status-badge bl-status-critical">
+                        {{ unit.days_until_expiry }} days
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Expiring in 7 Days -->
+    {% if expiring_7days %}
+    <div style="margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+            <div style="width:10px;height:10px;border-radius:50%;
+                        background:var(--info);"></div>
+            <span style="font-family:'Poppins',sans-serif;font-weight:600;
+                         font-size:0.9rem;color:var(--info);">
+                Expiring in 7 Days ({{ expiring_7days.count }})
+            </span>
+        </div>
+        <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                    <th style="padding:0.75rem 1.5rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Unit ID</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Blood</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Expiry Date</th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">Days Left</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for unit in expiring_7days %}
+            <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                <td style="padding:0.75rem 1.5rem;font-size:0.82rem;
+                           font-weight:600;">{{ unit.unit_id }}</td>
+                <td style="padding:0.75rem 1rem;">
+                    <span style="font-family:'Poppins',sans-serif;font-weight:700;
+                                 color:var(--red-secondary);">
+                        {{ unit.blood_group }}
+                    </span>
+                </td>
+                <td style="padding:0.75rem 1rem;font-size:0.82rem;
+                           color:var(--info);">
+                    {{ unit.expiry_date }}
+                </td>
+                <td style="padding:0.75rem 1rem;">
+                    <span class="bl-status-badge bl-status-warning">
+                        {{ unit.days_until_expiry }} days
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- All Clear -->
+    {% if not already_expired and not expiring_3days and not expiring_7days %}
+    <div class="bl-card text-center" style="padding:3rem;">
+        <div style="font-size:3rem;margin-bottom:1rem;">✅</div>
+        <div style="font-family:'Poppins',sans-serif;font-weight:700;
+                    font-size:1.1rem;margin-bottom:0.5rem;">
+            All units are safe!
+        </div>
+        <div style="font-size:0.875rem;color:var(--text-muted);">
+            No units expiring in the next 7 days.
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const csrfToken = '{{ csrf_token }}';
+document.querySelectorAll('.update-status-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const unitId   = this.dataset.unitId;
+        const status   = this.dataset.status;
+        const row      = this.closest('tr');
+        fetch(`/bloodbank/units/${unitId}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken,
+            },
+            body: `status=${status}`
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                row.style.opacity = '0.4';
+                this.textContent = 'Discarded ✓';
+                this.disabled = true;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

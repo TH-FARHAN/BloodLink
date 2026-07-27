@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes countPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Active SOS Requests — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <div style="display:inline-flex;align-items:center;gap:0.5rem;
+                        background:rgba(229,57,53,0.12);
+                        border:1px solid rgba(229,57,53,0.3);
+                        color:var(--red-secondary);
+                        padding:0.3rem 0.875rem;border-radius:50px;
+                        font-size:0.75rem;font-weight:700;
+                        text-transform:uppercase;letter-spacing:0.08em;
+                        margin-bottom:0.75rem;">
+                <span style="width:7px;height:7px;border-radius:50%;
+                             background:var(--red-primary);
+                             animation:pulse-dot 1s infinite;
+                             display:inline-block;"></span>
+                Live SOS Feed
+            </div>
+            <h2 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.5rem;margin:0;">
+                Active SOS Requests
+            </h2>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.2rem;">
+                <span style="color:var(--red-primary);font-weight:700;">{{ total_active }}</span> active ·
+                <span style="color:var(--red-secondary);font-weight:700;">{{ total_critical }}</span> critical ·
+                <span style="color:var(--warning);font-weight:700;">{{ high }}</span> high
+            </div>
+        </div>
+        <a href="{% url 'emergency:sos' %}" class="btn-bl-sos">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            New SOS
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="bl-card mb-4" style="padding:1rem;">
+        <form method="get" class="d-flex flex-wrap gap-3 align-items-end">
+            <div>
+                <label class="form-label">Blood Group</label>
+                <select name="blood_group" class="form-select bl-input"
+                        style="min-width:130px;" onchange="this.form.submit()">
+                    <option value="">All Groups</option>
+                    {% for bg in blood_groups %}
+                    <option value="{{ bg }}" {% if blood_filter == bg %}selected{% endif %}>{{ bg }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label">District</label>
+                <select name="district" class="form-select bl-input"
+                        style="min-width:160px;" onchange="this.form.submit()">
+                    <option value="">All Districts</option>
+                    {% for value, label in districts %}
+                    <option value="{{ value }}" {% if district_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Priority</label>
+                <select name="priority" class="form-select bl-input"
+                        style="min-width:130px;" onchange="this.form.submit()">
+                    <option value="">All Priority</option>
+                    {% for p in priorities %}
+                    <option value="{{ p }}" {% if priority_filter == p %}selected{% endif %}>{{ p|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if blood_filter or district_filter or priority_filter %}
+            <a href="{% url 'emergency:active' %}" class="btn-bl-secondary" style="padding:0.5rem 1rem;font-size:0.8rem;">
+                Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- SOS Cards Grid -->
+    {% if sos_list %}
+    <div class="row g-3">
+        {% for sos in sos_list %}
+        <div class="col-md-6 col-lg-4">
+            <div class="bl-card fade-in"
+                 style="border:1px solid {% if sos.priority == 'critical' %}rgba(229,57,53,0.35){% elif sos.priority == 'high' %}rgba(245,158,11,0.3){% else %}rgba(59,130,246,0.2){% endif %};position:relative;overflow:hidden;">
+
+                <!-- Top Bar -->
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;
+                            background:{% if sos.priority == 'critical' %}var(--red-primary){% elif sos.priority == 'high' %}var(--warning){% else %}var(--info){% endif %};"></div>
+
+                <!-- Priority + Time -->
+                <div class="d-flex justify-content-between align-items-center mb-2" style="margin-top:0.25rem;">
+                    <span class="bl-badge {% if sos.priority == 'critical' %}bl-badge-critical{% elif sos.priority == 'high' %}bl-badge-medium{% else %}bl-badge-good{% endif %}">
+                        {% if sos.priority == 'critical' %}🚨{% elif sos.priority == 'high' %}⚠️{% else %}📋{% endif %}
+                        {{ sos.priority|title }}
+                    </span>
+                    <span style="font-size:0.7rem;color:var(--text-muted);">
+                        {{ sos.created_at|timesince }} ago
+                    </span>
+                </div>
+
+                <!-- Blood Group + Units -->
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div style="width:56px;height:56px;background:rgba(229,57,53,0.12);border:2px solid rgba(229,57,53,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Poppins',sans-serif;font-weight:800;font-size:1.2rem;color:var(--red-primary);flex-shrink:0;">
+                        {{ sos.blood_group }}
+                    </div>
+                    <div>
+                        <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;">
+                            {{ sos.units_required }} Unit needed
+                        </div>
+                        {% if sos.patient_name %}
+                        <div style="font-size:0.75rem;color:var(--text-muted);">Patient: {{ sos.patient_name }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Hospital + District -->
+                <div style="padding:0.75rem;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);border-radius:var(--radius-md);margin-bottom:0.875rem;">
+                    <div style="font-weight:600;font-size:0.875rem;margin-bottom:0.2rem;">
+                        <i class="bi bi-hospital" style="color:var(--red-primary);margin-right:4px;"></i>
+                        {{ sos.hospital_name }}
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);">
+                        <i class="bi bi-geo-alt" style="margin-right:4px;"></i>
+                        {{ sos.district|title }}, Kerala
+                    </div>
+                </div>
+
+                <!-- Contact Button -->
+                <!-- View Details -->
+                <a href="{% url 'emergency:detail' sos.sos_id %}" class="btn-bl-secondary w-100" style="justify-content:center;padding:0.625rem;margin-bottom:0.5rem;">
+                    <i class="bi bi-eye-fill"></i>
+                    View Details
+                </a>
+                
+                <!-- Contact Button -->
+                <a href="tel:{{ sos.contact_number }}" class="btn-bl-primary w-100" style="justify-content:center;padding:0.625rem;">
+                    <i class="bi bi-telephone-fill"></i>
+                    {{ sos.contact_number }}
+                </a>
+
+                {% if sos.additional_notes %}
+                <div style="margin-top:0.625rem;font-size:0.75rem;color:var(--text-muted);font-style:italic;">
+                    {{ sos.additional_notes|truncatechars:80 }}
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- Empty State -->
+    <div style="text-align:center;padding:4rem 2rem;">
+        <div style="font-size:4rem;margin-bottom:1rem;">✅</div>
+        <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.25rem;margin-bottom:0.5rem;">
+            No Active SOS Requests
+        </div>
+        <div style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1.5rem;">
+            All blood requests have been fulfilled. Kerala is safe! 🩸
+        </div>
+        <a href="{% url 'emergency:sos' %}" class="btn-bl-primary">
+            <i class="bi bi-plus-circle"></i> Create SOS Request
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto refresh every 30 seconds
+setTimeout(() => location.reload(), 30000);
+</script>
+{% endblock %}

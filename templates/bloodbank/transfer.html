@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes countPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Blood Transfer — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+    <!-- Breadcrumb -->
+    <div class="d-flex align-items-center gap-2 mb-4"
+         style="font-size:0.875rem;color:var(--text-muted);">
+        <a href="{% url 'bloodbank:dashboard' %}"
+           style="color:var(--text-muted);text-decoration:none;">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <span style="color:var(--border-color);">/</span>
+        <span>Blood Transfer</span>
+    </div>
+
+    <div class="row g-3">
+
+        <!-- Transfer Form -->
+        <div class="col-lg-5">
+            <div class="text-center mb-4">
+                <div class="bl-badge mb-2">
+                    <i class="bi bi-arrow-left-right"></i> Transfer
+                </div>
+                <h2 style="font-family:'Poppins',sans-serif;font-weight:700;
+                           font-size:1.4rem;">
+                    Transfer Blood
+                </h2>
+                <p style="color:var(--text-muted);font-size:0.875rem;">
+                    {{ bank.bank_name }}
+                </p>
+            </div>
+
+            {% if messages %}
+            {% for message in messages %}
+            <div class="bl-alert bl-alert-{{ message.tags }} mb-3">
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            <div class="bl-card fade-in">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <!-- To Hospital -->
+                <div class="mb-3">
+                    <label class="form-label">To Hospital</label>
+                    <select name="to_hospital" class="bl-input" required>
+                        <option value="">Select Hospital</option>
+                        {% for h in registered_hospitals %}
+                        <option value="{{ h.pk }}">{{ h.hospital_name }} ({{ h.get_district_display }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Blood Group + Units -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Blood Group</label>
+                        <select name="blood_group" class="bl-input" required>
+                            <option value="">Select Group</option>
+                            {% for bg in blood_groups %}
+                            <option value="{{ bg }}">{{ bg }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Units</label>
+                        <input type="number" name="units"
+                               class="bl-input"
+                               placeholder="e.g. 2"
+                               min="1" required>
+                    </div>
+                </div>
+
+                <!-- Transfer Date -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Transfer Date
+                        <span style="font-size:0.72rem;
+                                     color:var(--text-muted);">(optional)</span>
+                    </label>
+                    <input type="date" name="transfer_date"
+                           class="bl-input"
+                           value="{{ today }}">
+                </div>
+
+                <!-- Notes -->
+                <div class="mb-4">
+                    <label class="form-label">
+                        Notes
+                        <span style="font-size:0.72rem;
+                                     color:var(--text-muted);">(optional)</span>
+                    </label>
+                    <textarea name="notes" class="bl-input" rows="3"
+                              placeholder="Any additional info..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-bl-primary w-100"
+                        style="justify-content:center;padding:0.75rem;">
+                    <i class="bi bi-arrow-left-right"></i>
+                    Create Transfer
+                </button>
+
+            </form>
+            </div>
+        </div>
+
+        <!-- Transfer History -->
+        <div class="col-lg-7">
+            <div style="font-family:'Poppins',sans-serif;font-weight:600;
+                        font-size:0.95rem;margin-bottom:1rem;">
+                Transfer History
+            </div>
+            <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                        <th style="padding:0.75rem 1.5rem;font-size:0.72rem;
+                                   color:var(--text-muted);font-weight:600;
+                                   text-transform:uppercase;text-align:left;">
+                            ID
+                        </th>
+                        <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                                   color:var(--text-muted);font-weight:600;
+                                   text-transform:uppercase;text-align:left;">
+                            Hospital
+                        </th>
+                        <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                                   color:var(--text-muted);font-weight:600;
+                                   text-transform:uppercase;text-align:left;">
+                            Blood
+                        </th>
+                        <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                                   color:var(--text-muted);font-weight:600;
+                                   text-transform:uppercase;text-align:left;">
+                            Units
+                        </th>
+                        <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                                   color:var(--text-muted);font-weight:600;
+                                   text-transform:uppercase;text-align:left;">
+                            Status
+                        </th>
+                        <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                                   color:var(--text-muted);font-weight:600;
+                                   text-transform:uppercase;text-align:left;">
+                            Date
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for transfer in transfers %}
+                <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                    <td style="padding:0.75rem 1.5rem;font-size:0.78rem;
+                               font-weight:600;">
+                        {{ transfer.transfer_id }}
+                    </td>
+                    <td style="padding:0.75rem 1rem;font-size:0.82rem;">
+                        {{ transfer.to_hospital_name }}
+                    </td>
+                    <td style="padding:0.75rem 1rem;">
+                        <span style="font-family:'Poppins',sans-serif;
+                                     font-weight:700;
+                                     color:var(--red-secondary);">
+                            {{ transfer.blood_group }}
+                        </span>
+                    </td>
+                    <td style="padding:0.75rem 1rem;font-size:0.82rem;
+                           color:var(--text-muted);">
+                    {{ transfer.units }}
+                </td>
+                <td style="padding:0.75rem 1rem;">
+                    {% if transfer.status == 'completed' %}
+                    <span class="bl-status-badge bl-status-active">
+                        Completed
+                    </span>
+                    {% elif transfer.status == 'pending' %}
+                    <span class="bl-status-badge bl-status-warning">
+                        Pending
+                    </span>
+                    {% elif transfer.status == 'approved' %}
+                    <span class="bl-status-badge bl-status-info">
+                        Approved
+                    </span>
+                    {% elif transfer.status == 'in_transit' %}
+                    <span class="bl-status-badge bl-status-info">
+                        In Transit
+                    </span>
+                    {% elif transfer.status == 'rejected' %}
+                    <span class="bl-status-badge bl-status-critical">
+                        Rejected
+                    </span>
+                    {% endif %}
+                </td>
+                <td style="padding:0.75rem 1rem;font-size:0.78rem;
+                           color:var(--text-muted);">
+                    {{ transfer.created_at|date:"d M Y" }}
+                </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6"
+                        style="padding:3rem;text-align:center;
+                               color:var(--text-muted);font-size:0.875rem;">
+                        No transfers yet.
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+{% endblock %}

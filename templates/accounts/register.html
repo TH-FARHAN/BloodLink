@@ -1,0 +1,899 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Register — BloodLink{% endblock %}
+
+{% block extra_css %}
+<style>
+  body:has(.reg-root) .bl-footer { display: none !important; }
+  html:has(.reg-root), body:has(.reg-root) { overflow: hidden !important; height: 100%; }
+
+  .reg-root {
+    height: calc(100vh - 70px);
+    width: 100%;
+    display: flex;
+    background: var(--bg-primary);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ══════════════════════════════════════
+     LEFT PANEL — 3D Canvas Animation
+  ══════════════════════════════════════ */
+  .reg-left {
+  width: 45%;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  display: none;
+}
+ 
+  @media (min-width: 901px) { .reg-left { display: block; } }
+
+  #bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .reg-left-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(229,57,53,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .reg-left-content {
+  position: relative;
+  min-height: 100%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 2rem;
+  text-align: center;
+}
+
+  /* 3D Blood Drop Hero */
+  .hero-drop-wrap {
+  position: relative;
+  width: clamp(70px, 10vh, 120px);
+  height: clamp(70px, 10vh, 120px);
+  margin: 0 auto clamp(0.6rem, 1.6vh, 1.6rem);
+  }
+  .hero-drop-ring {
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(229,57,53,0.25);
+    animation: ringOrbit 5s linear infinite;
+    transform-style: preserve-3d;
+  }
+  .hero-drop-ring::after {
+    content: '';
+    position: absolute;
+    width: 10px; height: 10px;
+    background: var(--red-primary);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(229,57,53,0.9), 0 0 20px rgba(229,57,53,0.4);
+    top: -5px; left: 50%;
+    transform: translateX(-50%);
+  }
+  .hero-drop-ring-2 {
+    position: absolute;
+    inset: -28px;
+    border-radius: 50%;
+    border: 1px solid rgba(229,57,53,0.12);
+    animation: ringOrbit 9s linear infinite reverse;
+    transform-style: preserve-3d;
+  }
+  .hero-drop-ring-2::after {
+    content: '';
+    position: absolute;
+    width: 7px; height: 7px;
+    background: rgba(229,57,53,0.7);
+    border-radius: 50%;
+    box-shadow: 0 0 8px rgba(229,57,53,0.6);
+    bottom: -3.5px; left: 50%;
+    transform: translateX(-50%);
+  }
+  @keyframes ringOrbit {
+    from { transform: rotateX(65deg) rotateZ(0deg); }
+    to   { transform: rotateX(65deg) rotateZ(360deg); }
+  }
+
+  .hero-drop-sphere {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%,
+      rgba(255,130,100,1) 0%,
+      rgba(229,57,53,0.95) 35%,
+      rgba(160,20,20,1) 75%,
+      rgba(100,5,5,1) 100%);
+    box-shadow:
+      0 0 0 1px rgba(229,57,53,0.4),
+      0 0 40px rgba(229,57,53,0.5),
+      0 0 80px rgba(229,57,53,0.2),
+      0 0 120px rgba(229,57,53,0.08),
+      inset 0 -15px 30px rgba(0,0,0,0.45),
+      inset 0 8px 20px rgba(255,180,150,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(2rem, 5vh, 3.8rem);
+    animation: dropFloat 4s ease-in-out infinite, dropGlow 3s ease-in-out infinite;
+    position: relative;
+    z-index: 1;
+  }
+  /* Specular highlight */
+  .hero-drop-sphere::before {
+    content: '';
+    position: absolute;
+    top: 14%; left: 20%;
+    width: 28%; height: 18%;
+    background: rgba(255,255,255,0.25);
+    border-radius: 50%;
+    filter: blur(4px);
+    transform: rotate(-30deg);
+  }
+
+  @keyframes dropFloat {
+    0%,100% { transform: translateY(0px) rotateY(0deg); }
+    25%      { transform: translateY(-10px) rotateY(8deg); }
+    75%      { transform: translateY(5px) rotateY(-6deg); }
+  }
+  @keyframes dropGlow {
+    0%,100% { box-shadow: 0 0 0 1px rgba(229,57,53,0.4), 0 0 40px rgba(229,57,53,0.5), 0 0 80px rgba(229,57,53,0.2), inset 0 -15px 30px rgba(0,0,0,0.45), inset 0 8px 20px rgba(255,180,150,0.5); }
+    50%      { box-shadow: 0 0 0 1px rgba(229,57,53,0.5), 0 0 60px rgba(229,57,53,0.7), 0 0 120px rgba(229,57,53,0.3), inset 0 -15px 30px rgba(0,0,0,0.45), inset 0 8px 20px rgba(255,180,150,0.5); }
+  }
+
+  .reg-left-title {
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(1.1rem, 3vh, 2.1rem);
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+    margin-bottom: 0.4rem;
+  }
+  .reg-left-title span { color: var(--red-primary); }
+
+  .reg-left-sub {
+    font-size: clamp(0.7rem, 1.6vh, 0.85rem);
+    color: var(--text-muted);
+    max-width: 320px;
+    line-height: 1.6;
+    margin: 0 auto clamp(0.6rem, 1.6vh, 1.6rem);
+  }
+
+  .reg-divider {
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red-primary), transparent);
+    margin: 0.9rem auto 1.2rem;
+    border-radius: 2px;
+  }
+
+  .reg-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.65rem;
+    width: 100%;
+    max-width: 380px;
+    margin-bottom: clamp(0.6rem, 1.6vh, 1.6rem);
+  }
+  .reg-stat-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    transition: border-color 0.25s;
+  }
+  .reg-stat-item:hover { border-color: rgba(229,57,53,0.25); }
+  .reg-stat-num {
+    font-family: 'Poppins', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--red-secondary);
+  }
+  .reg-stat-lbl {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .reg-checklist {
+    width: 100%;
+    max-width: 340px;
+    text-align: left;
+  }
+  .reg-checklist-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.6rem;
+  }
+  .reg-checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: clamp(0.68rem, 1.5vh, 0.8rem);
+    color: var(--text-light);
+    padding: clamp(0.1rem, 0.4vh, 0.3rem) 0;
+  }
+  .reg-checklist-item i { color: var(--success); font-size: 0.9rem; flex-shrink: 0; }
+  .reg-checklist-note {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 0.6rem;
+    max-width: 340px;
+  }
+
+  /* ══════════════════════════════════════
+     RIGHT PANEL — Form
+  ══════════════════════════════════════ */
+  .reg-right {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(229,57,53,0.2) transparent;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    border-left: 1px solid var(--border-color);
+    position: relative;
+  }
+  .reg-right::-webkit-scrollbar { width: 4px; }
+  .reg-right::-webkit-scrollbar-thumb { background: rgba(229,57,53,0.2); border-radius: 10px; }
+  .reg-right::-webkit-scrollbar-track { background: transparent; }
+
+  /* Card */
+  .reg-card {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    padding: 2rem 2.2rem;
+    width: 100%;
+    max-width: 600px;
+    position: relative;
+    margin: auto 0;
+  }
+  /* Animated top bar */
+  .reg-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: linear-gradient(90deg, var(--red-primary), #ff7043, #ff5252, var(--red-primary));
+    background-size: 300% auto;
+    animation: topBarSlide 3s linear infinite;
+  }
+  @keyframes topBarSlide {
+    0%   { background-position: 0% center; }
+    100% { background-position: 300% center; }
+  }
+
+  /* Card header icon */
+  .card-header-icon {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    background: rgba(229,57,53,0.1);
+    border: 1px solid rgba(229,57,53,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    color: var(--red-secondary);
+    flex-shrink: 0;
+    animation: iconRingPulse 2.5s ease-in-out infinite;
+  }
+  @keyframes iconRingPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(229,57,53,0.25); }
+    50%      { box-shadow: 0 0 0 8px rgba(229,57,53,0); }
+  }
+
+  /* Submit button */
+  #reg-submit-btn {
+    overflow: hidden;
+    position: relative;
+  }
+  #reg-submit-btn::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 70%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    animation: btnShimmer 2.5s ease-in-out infinite;
+  }
+  @keyframes btnShimmer {
+    0%   { left: -100%; }
+    100% { left: 130%; }
+  }
+
+  @media (max-width: 480px) {
+    .reg-card { padding: 1.4rem 1.1rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="reg-root">
+
+  <!-- ══ LEFT — 3D animated ══ -->
+  <div class="reg-left">
+    <!-- Canvas 3D blood cell background -->
+    <canvas id="bg-canvas"></canvas>
+    <div class="reg-left-overlay"></div>
+
+    <div class="reg-left-content">
+      <!-- 3D drop hero -->
+      <div class="hero-drop-wrap fade-in">
+        <div class="hero-drop-ring-2"></div>
+        <div class="hero-drop-ring"></div>
+        <div class="hero-drop-sphere">🩸</div>
+      </div>
+
+      <div class="reg-left-title fade-in stagger-1">Every Drop<br><span>Saves a Life</span></div>
+      <div class="reg-divider"></div>
+      <p class="reg-left-sub fade-in stagger-2">Join Kerala's blood donation and emergency response network — as a donor, hospital, or blood bank.</p>
+
+      <div class="reg-stats fade-in stagger-2">
+        <div class="reg-stat-item">
+          <div class="reg-stat-num">14</div>
+          <div class="reg-stat-lbl">Districts</div>
+        </div>
+        <div class="reg-stat-item">
+          <div class="reg-stat-num">24×7</div>
+          <div class="reg-stat-lbl">SOS Active</div>
+        </div>
+        <div class="reg-stat-item">
+          <div class="reg-stat-num">Live</div>
+          <div class="reg-stat-lbl">Matching</div>
+        </div>
+      </div>
+
+      <div class="reg-checklist fade-in stagger-3">
+        <div class="reg-checklist-title">Quick eligibility check</div>
+        <div class="reg-checklist-item"><i class="bi bi-check-circle-fill"></i> 18–65 years old</div>
+        <div class="reg-checklist-item"><i class="bi bi-check-circle-fill"></i> At least 50 kg</div>
+        <div class="reg-checklist-item"><i class="bi bi-check-circle-fill"></i> No major illness in the last 6 months</div>
+        <div class="reg-checklist-item"><i class="bi bi-check-circle-fill"></i> 3+ months since your last donation</div>
+      </div>
+      <p class="reg-checklist-note">Final eligibility is confirmed by medical staff at the time of donation.</p>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT — Form ══ -->
+  <div class="reg-right">
+    <div class="reg-card fade-in">
+
+      <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.3rem; padding-top:0.4rem;">
+        <div class="card-header-icon"><i class="bi bi-droplet-fill"></i></div>
+        <div>
+          <div class="bl-section-title" style="font-size:1.25rem;">Create your account</div>
+          <p class="bl-section-subtitle" style="margin:0;">Takes about 2 minutes.</p>
+        </div>
+      </div>
+      <div style="height:1px; background:var(--border-color); margin:1.2rem 0;"></div>
+
+      {% if form.non_field_errors %}
+      <div class="bl-alert bl-alert-error" style="margin-bottom:1rem;">
+        <i class="bi bi-exclamation-triangle"></i> {{ form.non_field_errors.0 }}
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate id="reg-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <!-- 1 · Register as -->
+        <div class="bl-form-section" style="margin-top:0;"><div class="num">1</div>Register as</div>
+        <div class="bl-choice-grid cols-3">
+          <div class="bl-choice" data-role="donor">
+            <input type="radio" name="role" value="donor" id="role-donor" checked>
+            <label class="bl-choice-tile" for="role-donor">
+              <i class="bi bi-heart-pulse bl-choice-icon"></i>
+              <span class="bl-choice-name">Donor</span>
+              <span class="bl-choice-hint">Give blood</span>
+            </label>
+          </div>
+          <div class="bl-choice" data-role="hospital">
+            <input type="radio" name="role" value="hospital" id="role-hospital">
+            <label class="bl-choice-tile" for="role-hospital">
+              <i class="bi bi-hospital bl-choice-icon"></i>
+              <span class="bl-choice-name">Hospital</span>
+              <span class="bl-choice-hint">Request blood</span>
+            </label>
+          </div>
+          <div class="bl-choice" data-role="blood_bank">
+            <input type="radio" name="role" value="blood_bank" id="role-bloodbank">
+            <label class="bl-choice-tile" for="role-bloodbank">
+              <i class="bi bi-eyedropper bl-choice-icon"></i>
+              <span class="bl-choice-name">Blood Bank</span>
+              <span class="bl-choice-hint">Manage stock</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2 · Org details -->
+        <div id="org-section" style="display:none;">
+          <div class="bl-form-section"><div class="num">2</div><span id="org-section-label">Organisation details</span></div>
+          <div class="field-group" style="margin-bottom:0.9rem;">
+            <label class="form-label" id="org-name-label">Hospital Name</label>
+            <input type="text" name="organisation_name" id="org-name-input" class="bl-input" style="width:100%;" placeholder="e.g. District General Hospital">
+          </div>
+          <div class="bl-field-row cols-2">
+            <div class="field-group">
+              <label class="form-label">Registration / License No.</label>
+              <input type="text" name="license_number" id="org-license-input" class="bl-input" style="width:100%;" placeholder="e.g. KL/BB/2019/0456">
+              <div class="bl-helper-text">So patients know you're a verified facility.</div>
+            </div>
+            <div class="field-group">
+              <label class="form-label">Designation</label>
+              <input type="text" name="designation" id="org-designation-input" class="bl-input" style="width:100%;" placeholder="e.g. Blood Bank In-charge">
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 · Name -->
+        <div class="bl-form-section"><div class="num">3</div><span id="name-section-label">Your name</span></div>
+        <div class="bl-field-row cols-2">
+          <div class="field-group">
+            <label class="form-label">First Name</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<div class="bl-field-error"><i class="bi bi-x-circle"></i> {{ form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="field-group">
+            <label class="form-label">Last Name</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}<div class="bl-field-error"><i class="bi bi-x-circle"></i> {{ form.last_name.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <!-- 4 · Donor details -->
+        <div id="donor-section">
+          <div class="bl-form-section"><div class="num">4</div>Donor details</div>
+          <div class="bl-field-row cols-2">
+            <div class="field-group">
+              <label class="form-label">Date of Birth</label>
+              <input type="date" name="date_of_birth" id="dob-input" class="bl-input" style="width:100%;">
+              <div class="bl-helper-text" id="age-hint">You must be 18–65 years old to donate.</div>
+            </div>
+            <div class="field-group">
+              <label class="form-label">Weight (kg)</label>
+              <input type="number" name="weight_kg" id="weight-input" class="bl-input" style="width:100%;" min="30" max="200" step="0.5" placeholder="e.g. 62">
+              <div class="bl-helper-text">Minimum 50 kg to donate safely.</div>
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-bottom:0.9rem;">
+            <label class="form-label">Gender</label>
+            <div class="bl-choice-grid cols-3">
+              <div class="bl-choice"><input type="radio" name="gender" value="male" id="gender-male"><label class="bl-choice-tile bl-chip-tile" for="gender-male"><span class="bl-choice-name">Male</span></label></div>
+              <div class="bl-choice"><input type="radio" name="gender" value="female" id="gender-female"><label class="bl-choice-tile bl-chip-tile" for="gender-female"><span class="bl-choice-name">Female</span></label></div>
+              <div class="bl-choice"><input type="radio" name="gender" value="other" id="gender-other"><label class="bl-choice-tile bl-chip-tile" for="gender-other"><span class="bl-choice-name">Other</span></label></div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="form-label">Blood Group</label>
+            <div class="bl-choice-grid cols-4">
+              {% for bg in blood_groups %}
+              <div class="bl-choice">
+                <input type="radio" name="blood_group" value="{{ bg }}" id="bg-{{ bg }}">
+                <label class="bl-choice-tile bl-chip-tile" for="bg-{{ bg }}"><span class="bl-choice-name">{{ bg }}</span></label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 · Contact & login -->
+        <div class="bl-form-section"><div class="num">5</div>Contact &amp; login</div>
+        <div class="field-group" style="margin-bottom:0.9rem;">
+          <label class="form-label">Username</label>
+          {{ form.username }}
+          <div class="bl-helper-text">This is what you'll log in with.</div>
+          {% if form.username.errors %}<div class="bl-field-error"><i class="bi bi-x-circle"></i> {{ form.username.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="bl-field-row cols-2">
+          <div class="field-group">
+            <label class="form-label">Email</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="bl-field-error"><i class="bi bi-x-circle"></i> {{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="field-group">
+            <label class="form-label">Phone</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<div class="bl-field-error"><i class="bi bi-x-circle"></i> {{ form.phone.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <!-- 6 · Location -->
+        <div class="bl-form-section"><div class="num">6</div>Location</div>
+        <div class="field-group" style="margin-bottom:0.9rem;">
+          <label class="form-label">District</label>
+          <select name="district" id="district-input" class="bl-input" style="width:100%;" required>
+            <option value="">Select your district</option>
+            <option value="thiruvananthapuram">Thiruvananthapuram</option>
+            <option value="kollam">Kollam</option>
+            <option value="pathanamthitta">Pathanamthitta</option>
+            <option value="alappuzha">Alappuzha</option>
+            <option value="kottayam">Kottayam</option>
+            <option value="idukki">Idukki</option>
+            <option value="ernakulam">Ernakulam</option>
+            <option value="thrissur">Thrissur</option>
+            <option value="palakkad">Palakkad</option>
+            <option value="malappuram">Malappuram</option>
+            <option value="kozhikode">Kozhikode</option>
+            <option value="wayanad">Wayanad</option>
+            <option value="kannur">Kannur</option>
+            <option value="kasaragod">Kasaragod</option>
+          </select>
+        </div>
+        <div class="bl-field-row cols-2">
+          <div class="field-group">
+            <label class="form-label">Locality / Place</label>
+            <input type="text" name="locality" id="locality-input" class="bl-input" style="width:100%;" placeholder="e.g. Near KSRTC Stand, Nilambur">
+          </div>
+          <div class="field-group">
+            <label class="form-label">Pincode</label>
+            <input type="text" name="pincode" id="pincode-input" class="bl-input" style="width:100%;" maxlength="6" inputmode="numeric" placeholder="e.g. 679329">
+          </div>
+        </div>
+
+        <!-- 7 · Password -->
+        <div class="bl-form-section"><div class="num">7</div>Set a password</div>
+        <div class="bl-field-row cols-2">
+          <div class="field-group">
+            <label class="form-label">Password</label>
+            <div class="bl-pw-wrap">
+              {{ form.password1 }}
+              <button type="button" class="bl-pw-toggle" id="pw-toggle-1" aria-label="Toggle password"><i class="bi bi-eye" id="pw-eye-1"></i></button>
+            </div>
+            <div class="bl-pw-strength"><div class="bl-pw-bar" id="pw-bar"></div></div>
+            <div class="bl-helper-text" id="pw-hint">Min 8 chars · uppercase · number</div>
+            {% if form.password1.errors %}<div class="bl-field-error"><i class="bi bi-x-circle"></i> {{ form.password1.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="field-group">
+            <label class="form-label">Confirm Password</label>
+            <div class="bl-pw-wrap">
+              {{ form.password2 }}
+              <button type="button" class="bl-pw-toggle" id="pw-toggle-2" aria-label="Toggle confirm password"><i class="bi bi-eye" id="pw-eye-2"></i></button>
+            </div>
+            {% if form.password2.errors %}<div class="bl-field-error"><i class="bi bi-x-circle"></i> {{ form.password2.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <!-- Consent -->
+
+        <!-- reCAPTCHA -->
+        <div class="col-12" style="display:flex;justify-content:center;margin:1.2rem 0;">
+            <div class="g-recaptcha"
+                 data-sitekey="6LfNH_0sAAAAAJWe8yeRYIBKoQYTXOHoN8HyQpDR"
+                 data-theme="dark">
+            </div>
+        </div>
+
+        <div class="bl-checkbox-row">
+          <input type="checkbox" name="consent" id="consent-check" required>
+          <label for="consent-check" id="consent-label">I confirm I am at least 18 years old, medically fit to donate, and that the details above are accurate.</label>
+        </div>
+
+        <button type="submit" class="btn-bl-primary" id="reg-submit-btn" style="width:100%; justify-content:center; padding:0.9rem; font-size:0.95rem; margin-top:0.5rem;">
+          <i class="bi bi-person-plus-fill"></i>
+          <span id="submit-label">Create Donor Account</span>
+        </button>
+      </form>
+
+      <div style="text-align:center; margin-top:1.2rem; font-size:0.85rem; color:var(--text-muted);">
+        Already have an account?
+        <a href="{% url 'accounts:login' %}" class="text-red" style="font-weight:600; text-decoration:none;">
+          <i class="bi bi-box-arrow-in-right"></i> Sign in
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+// Force scroll position to reset on load (prevents browser scroll-restoration jumping to a field)
+if ('scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+}
+function resetScroll() {
+  const regRight = document.querySelector('.reg-right');
+  if (regRight) regRight.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+window.addEventListener('DOMContentLoaded', resetScroll);
+window.addEventListener('load', resetScroll);
+
+/* ══════════════════════════════════════════════
+   CANVAS — Floating 3D blood cells + DNA helix
+══════════════════════════════════════════════ */
+(function () {
+  const canvas = document.getElementById('bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width  = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  /* ── Blood cells ── */
+  const cells = [];
+  const CELL_COUNT = 18;
+  for (let i = 0; i < CELL_COUNT; i++) {
+    cells.push({
+      x:    Math.random() * canvas.width,
+      y:    Math.random() * canvas.height,
+      r:    8 + Math.random() * 18,
+      vx:   (Math.random() - 0.5) * 0.4,
+      vy:   (Math.random() - 0.5) * 0.4,
+      alpha: 0.08 + Math.random() * 0.18,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.005 + Math.random() * 0.01,
+    });
+  }
+
+  /* ── DNA helix nodes ── */
+  const DNA_NODES = 28;
+  let dnaT = 0;
+
+  /* ── Particles ── */
+  const particles = [];
+  for (let i = 0; i < 40; i++) {
+    particles.push({
+      x:     Math.random() * canvas.width,
+      y:     Math.random() * canvas.height,
+      r:     0.8 + Math.random() * 2,
+      alpha: 0.1 + Math.random() * 0.25,
+      vy:   -(0.2 + Math.random() * 0.5),
+      vx:   (Math.random() - 0.5) * 0.3,
+    });
+  }
+
+  function drawCell(c, t) {
+    const pulse = 1 + Math.sin(t * c.speed * 60 + c.phase) * 0.06;
+    const r = c.r * pulse;
+    ctx.save();
+    ctx.globalAlpha = c.alpha;
+    ctx.translate(c.x, c.y);
+
+    /* outer ring */
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.55, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(229,57,53,0.6)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    /* concave center — biconcave disc effect */
+    const grad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 0.85);
+    grad.addColorStop(0, 'rgba(229,57,53,0.05)');
+    grad.addColorStop(0.5, 'rgba(229,57,53,0.22)');
+    grad.addColorStop(1, 'rgba(229,57,53,0.0)');
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.85, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    /* inner shadow ring */
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.45, r * 0.24, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(229,57,53,0.15)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawDNA(t) {
+    const cx   = canvas.width  * 0.5;
+    const cy   = canvas.height * 0.5;
+    const ampX = canvas.width  * 0.28;
+    const ampY = canvas.height * 0.38;
+    const freq = 1.4;
+
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+
+    /* strand 1 */
+    ctx.beginPath();
+    for (let i = 0; i <= DNA_NODES; i++) {
+      const pct = i / DNA_NODES;
+      const angle = pct * Math.PI * freq * 2 + t * 0.4;
+      const x = cx + Math.sin(angle) * ampX;
+      const y = cy - ampY + pct * ampY * 2;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(229,57,53,0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    /* strand 2 (offset π) */
+    ctx.beginPath();
+    for (let i = 0; i <= DNA_NODES; i++) {
+      const pct   = i / DNA_NODES;
+      const angle = pct * Math.PI * freq * 2 + t * 0.4 + Math.PI;
+      const x = cx + Math.sin(angle) * ampX;
+      const y = cy - ampY + pct * ampY * 2;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(180,30,30,0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    /* rungs */
+    ctx.globalAlpha = 0.12;
+    for (let i = 0; i <= DNA_NODES; i++) {
+      const pct    = i / DNA_NODES;
+      const angle  = pct * Math.PI * freq * 2 + t * 0.4;
+      const x1 = cx + Math.sin(angle) * ampX;
+      const x2 = cx + Math.sin(angle + Math.PI) * ampX;
+      const y  = cy - ampY + pct * ampY * 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.strokeStyle = 'rgba(229,57,53,0.6)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      /* node dots */
+      ctx.globalAlpha = 0.25;
+      [x1, x2].forEach(x => {
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(229,57,53,0.7)';
+        ctx.fill();
+      });
+      ctx.globalAlpha = 0.12;
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    particles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(229,57,53,0.8)';
+      ctx.fill();
+      ctx.restore();
+
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y < -10) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
+      if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+    });
+  }
+
+  let t = 0;
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    t += 0.012;
+    dnaT = t;
+
+    drawDNA(dnaT);
+    drawParticles();
+
+    cells.forEach(c => {
+      drawCell(c, t);
+      c.x += c.vx;
+      c.y += c.vy;
+      if (c.x < -c.r * 2) c.x = canvas.width  + c.r;
+      if (c.x > canvas.width  + c.r * 2) c.x = -c.r;
+      if (c.y < -c.r * 2) c.y = canvas.height + c.r;
+      if (c.y > canvas.height + c.r * 2) c.y = -c.r;
+    });
+
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+
+/* ══════════════════════════════════════════════
+   FORM LOGIC
+══════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  const ROLES = {
+    donor:      { submitText: 'Create Donor Account',  orgLabel: '',                   orgNameLabel: 'Hospital Name',   nameLabel: 'Your name',       consent: 'I confirm I am at least 18 years old, medically fit to donate, and that the details above are accurate.' },
+    hospital:   { submitText: 'Register as Hospital',  orgLabel: 'Hospital details',   orgNameLabel: 'Hospital Name',   nameLabel: 'Contact person',  consent: 'I confirm I am authorised to register this hospital on BloodLink and that the details above are accurate.' },
+    blood_bank: { submitText: 'Register Blood Bank',   orgLabel: 'Blood bank details', orgNameLabel: 'Blood Bank Name', nameLabel: 'Contact person',  consent: 'I confirm I am authorised to register this blood bank on BloodLink and that the details above are accurate.' },
+  };
+
+  const roleChoices    = document.querySelectorAll('[data-role]');
+  const orgSection     = document.getElementById('org-section');
+  const orgSectionLbl  = document.getElementById('org-section-label');
+  const orgNameLabel   = document.getElementById('org-name-label');
+  const orgLicense     = document.getElementById('org-license-input');
+  const donorSection   = document.getElementById('donor-section');
+  const dobInput       = document.getElementById('dob-input');
+  const weightInput    = document.getElementById('weight-input');
+  const nameSectionLbl = document.getElementById('name-section-label');
+  const submitLabel    = document.getElementById('submit-label');
+  const consentLabel   = document.getElementById('consent-label');
+
+  function activateRole(role) {
+    const cfg = ROLES[role]; if (!cfg) return;
+    roleChoices.forEach(opt => { const r = opt.querySelector('input[type="radio"]'); if (r) r.checked = opt.dataset.role === role; });
+    const isOrg = role === 'hospital' || role === 'blood_bank';
+    orgSection.style.display = isOrg ? 'block' : 'none';
+    if (isOrg) { orgSectionLbl.textContent = cfg.orgLabel; orgNameLabel.textContent = cfg.orgNameLabel; orgLicense.required = true; }
+    else { orgLicense.required = false; }
+    donorSection.style.display = role === 'donor' ? 'block' : 'none';
+    dobInput.required    = role === 'donor';
+    weightInput.required = role === 'donor';
+    nameSectionLbl.textContent = cfg.nameLabel;
+    submitLabel.textContent    = cfg.submitText;
+    consentLabel.textContent   = cfg.consent;
+  }
+
+roleChoices.forEach(opt => opt.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+}));
+roleChoices.forEach(opt => opt.addEventListener('click', (e) => {
+  activateRole(opt.dataset.role);
+  document.activeElement && document.activeElement.blur();
+  document.getElementById('reg-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+
+  /* Age from DOB */
+  const ageHint = document.getElementById('age-hint');
+  if (dobInput) {
+    const today = new Date();
+    dobInput.max = new Date(today.getFullYear()-18, today.getMonth(), today.getDate()).toISOString().split('T')[0];
+    dobInput.min = new Date(today.getFullYear()-65, today.getMonth(), today.getDate()).toISOString().split('T')[0];
+    dobInput.addEventListener('change', () => {
+      if (!dobInput.value) { ageHint.textContent='You must be 18–65 years old to donate.'; ageHint.className='bl-helper-text'; return; }
+      const dob=new Date(dobInput.value); let age=today.getFullYear()-dob.getFullYear();
+      const m=today.getMonth()-dob.getMonth(); if(m<0||(m===0&&today.getDate()<dob.getDate()))age--;
+      if(age<18||age>65){ageHint.textContent='Age '+age+' — outside the 18–65 donor range.';ageHint.className='bl-helper-text is-error';}
+      else{ageHint.textContent='Age '+age+' — eligible to donate.';ageHint.className='bl-helper-text';}
+    });
+  }
+
+  /* Pincode */
+  const pincodeInput = document.getElementById('pincode-input');
+  if (pincodeInput) pincodeInput.addEventListener('input', () => { pincodeInput.value = pincodeInput.value.replace(/[^0-9]/g,'').slice(0,6); });
+
+  /* Password strength */
+  const pwInput=document.querySelector('input[name="password1"]'), pwBar=document.getElementById('pw-bar'), pwHint=document.getElementById('pw-hint');
+  const SC=['transparent','#E53935','#F59E0B','#FFCC33','#22C55E'], SL=['','Weak — too short','Fair — add numbers','Good — add symbols','Strong ✓'];
+  if(pwInput&&pwBar){pwInput.addEventListener('input',()=>{const v=pwInput.value;let s=0;if(v.length>=8)s++;if(/[A-Z]/.test(v))s++;if(/[0-9]/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;pwBar.style.width=['0%','25%','50%','75%','100%'][s];pwBar.style.background=SC[s];if(pwHint)pwHint.textContent=s===0?'Min 8 chars · uppercase · number':SL[s];});}
+
+  /* Password toggles */
+  function setupToggle(bId,eId,fName){const btn=document.getElementById(bId),eye=document.getElementById(eId);if(!btn)return;btn.addEventListener('click',()=>{const inp=document.querySelector('input[name="'+fName+'"]');if(!inp)return;const isT=inp.type==='text';inp.type=isT?'password':'text';eye.className=isT?'bi bi-eye':'bi bi-eye-slash';});}
+  setupToggle('pw-toggle-1','pw-eye-1','password1');
+  setupToggle('pw-toggle-2','pw-eye-2','password2');
+
+  /* Submit loading */
+  const form=document.getElementById('reg-form'),sBtn=document.getElementById('reg-submit-btn');
+  if(form&&sBtn){form.addEventListener('submit',()=>{sBtn.disabled=true;sBtn.innerHTML='<span style="display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.4);border-top-color:#fff;border-radius:50%;animation:spin-slow 0.7s linear infinite;"></span><span>Creating account…</span>';});}
+
+  activateRole('{{ selected_role|default:"donor" }}');
+})();
+
+</script>
+{% endblock %}

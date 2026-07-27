@@ -1,0 +1,404 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Request Management — BloodLink{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Keyframes ─────────────────────────────────────────── */
+@keyframes fadeInUp   { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+@keyframes accentWave { 0%{left:-60%} 100%{left:160%} }
+@keyframes rowIn      { from{opacity:0;transform:translateX(-14px)} to{opacity:1;transform:translateX(0)} }
+
+/* ── Utility ────────────────────────────────────────────── */
+.fade-in { animation: fadeInUp .52s cubic-bezier(.22,1,.36,1) both; }
+
+/* ── Card ───────────────────────────────────────────────── */
+.bl-card {
+  position: relative; overflow: hidden;
+  transition: transform .22s, box-shadow .22s;
+}
+.bl-card::before {
+  content: '';
+  position: absolute; top: 0; left: -60%;
+  width: 60%; height: 3px;
+  background: linear-gradient(90deg,transparent,rgba(229,57,53,.7),transparent);
+  animation: accentWave 4s ease-in-out infinite;
+  z-index: 1; pointer-events: none;
+}
+
+/* ── Table ──────────────────────────────────────────────── */
+.row-anim { animation: rowIn .4s cubic-bezier(.22,1,.36,1) both; }
+tr.row-anim:nth-child(1)  { animation-delay:.04s }
+tr.row-anim:nth-child(2)  { animation-delay:.08s }
+tr.row-anim:nth-child(3)  { animation-delay:.12s }
+tr.row-anim:nth-child(4)  { animation-delay:.16s }
+tr.row-anim:nth-child(5)  { animation-delay:.20s }
+tr.row-anim:nth-child(6)  { animation-delay:.24s }
+tr.row-anim:nth-child(7)  { animation-delay:.28s }
+tr.row-anim:nth-child(8)  { animation-delay:.32s }
+tr.row-anim:nth-child(9)  { animation-delay:.36s }
+tr.row-anim:nth-child(10) { animation-delay:.40s }
+
+.tbl-row:hover { background: rgba(229,57,53,.04); }
+
+/* ── Stat cards ─────────────────────────────────────────── */
+.stat-mini {
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  text-align: center;
+  transition: transform .22s, box-shadow .22s;
+}
+.stat-mini:hover { transform: translateY(-3px); box-shadow: 0 12px 36px rgba(0,0,0,.35) !important; }
+.stat-mini-num {
+  font-family: 'Poppins', sans-serif;
+  font-size: 1.6rem; font-weight: 800; line-height: 1;
+}
+.stat-mini-label { font-size: .72rem; color: var(--text-muted); margin-top: .3rem; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ── Filter tabs ────────────────────────────────────────── */
+.filter-tab {
+  display: inline-block;
+  padding: .4rem 1rem;
+  border-radius: 50px;
+  font-size: .78rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  background: rgba(255,255,255,.04);
+  transition: all .2s;
+  white-space: nowrap;
+}
+.filter-tab:hover { border-color: rgba(229,57,53,.4); color: var(--red-secondary); }
+.filter-tab.active {
+  background: var(--red-primary);
+  color: #fff;
+  border-color: var(--red-primary);
+}
+
+/* ── Status select ──────────────────────────────────────── */
+.status-select {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: .25rem .5rem;
+  font-size: .75rem;
+  outline: none;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.status-select:focus { border-color: rgba(229,57,53,.5); }
+.status-select.saving { border-color: var(--warning) !important; }
+.status-select.saved  { border-color: var(--success)  !important; }
+.status-select.error  { border-color: var(--red-primary) !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; padding:2rem 0;">
+<div class="container">
+
+  <!-- ── Breadcrumb ─────────────────────────────────────── -->
+  <nav aria-label="Breadcrumb">
+    <div class="d-flex align-items-center gap-2 mb-4" style="font-size:.875rem;color:var(--text-muted);">
+      <a href="{% url 'hospital:dashboard' %}"
+         style="color:var(--text-muted);text-decoration:none;display:flex;align-items:center;gap:.3rem;">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Dashboard
+      </a>
+      <span aria-hidden="true" style="color:var(--border-color);">/</span>
+      <span aria-current="page">Request Management</span>
+    </div>
+  </nav>
+
+  <!-- ── Page Header ────────────────────────────────────── -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+      <div class="bl-badge mb-1">
+        <i class="bi bi-list-ul" aria-hidden="true"></i> All Requests
+      </div>
+      <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.4rem;margin:0;">
+        Request Management
+      </h1>
+    </div>
+    <a href="{% url 'hospital:create_request' %}" class="btn-bl-primary" aria-label="Create new blood request">
+      <i class="bi bi-plus-circle" aria-hidden="true"></i> New Request
+    </a>
+  </div>
+
+  <!-- ── Summary Cards ──────────────────────────────────── -->
+  <div class="row g-3 mb-4" role="list" aria-label="Request summary">
+    <div class="col-4" role="listitem">
+      <div class="stat-mini">
+        <div class="stat-mini-num">{{ total }}</div>
+        <div class="stat-mini-label">Total</div>
+      </div>
+    </div>
+    <div class="col-4" role="listitem">
+      <div class="stat-mini">
+        <div class="stat-mini-num" style="color:var(--warning);">{{ pending }}</div>
+        <div class="stat-mini-label">Pending</div>
+      </div>
+    </div>
+    <div class="col-4" role="listitem">
+      <div class="stat-mini">
+        <div class="stat-mini-num" style="color:var(--success);">{{ fulfilled }}</div>
+        <div class="stat-mini-label">Fulfilled</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Filter Tabs ────────────────────────────────────── -->
+  <nav aria-label="Filter blood requests by status">
+    <div class="d-flex gap-2 mb-3" style="flex-wrap:wrap;">
+      {% for tab in tabs %}
+      <a href="?status={{ tab.value }}"
+         class="filter-tab {% if status_filter == tab.value %}active{% endif %}"
+         {% if status_filter == tab.value %}aria-current="page"{% endif %}>
+        {{ tab.label }}
+      </a>
+      {% endfor %}
+      {% if not tabs %}
+      {# Fallback tabs if context variable missing #}
+      <a href="?status=" class="filter-tab {% if not status_filter %}active{% endif %}">All</a>
+      <a href="?status=pending" class="filter-tab {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+      <a href="?status=matched" class="filter-tab {% if status_filter == 'matched' %}active{% endif %}">Matched</a>
+      <a href="?status=in_transit" class="filter-tab {% if status_filter == 'in_transit' %}active{% endif %}">In Transit</a>
+      <a href="?status=fulfilled" class="filter-tab {% if status_filter == 'fulfilled' %}active{% endif %}">Fulfilled</a>
+      <a href="?status=cancelled" class="filter-tab {% if status_filter == 'cancelled' %}active{% endif %}">Cancelled</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- ── Status update notification bar ────────────────── -->
+  <div id="status-notification" role="status" aria-live="polite"
+       style="display:none;padding:.6rem 1rem;border-radius:var(--radius-md);
+              font-size:.82rem;font-weight:600;margin-bottom:1rem;
+              transition:opacity .3s;">
+  </div>
+
+  <!-- ── Requests Table ─────────────────────────────────── -->
+  <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+    <div style="overflow-x:auto;" role="region" aria-label="Blood requests table">
+    <table style="width:100%;border-collapse:collapse;" aria-label="Blood requests">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border-color);">
+          <th scope="col" style="padding:.75rem 1.5rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Request ID</th>
+          <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Blood</th>
+          <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Units</th>
+          <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Priority</th>
+          <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Status</th>
+          <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Date</th>
+          <th scope="col" style="padding:.75rem 1rem;font-size:.72rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for req in requests %}
+        <tr class="row-anim tbl-row" style="border-bottom:1px solid var(--border-color);transition:background .15s;">
+          <td style="padding:.75rem 1.5rem;">
+            <div style="font-size:.82rem;font-weight:600;">{{ req.request_id }}</div>
+            {% if req.patient_name %}
+            <div style="font-size:.72rem;color:var(--text-muted);">{{ req.patient_name }}</div>
+            {% endif %}
+          </td>
+          <td style="padding:.75rem 1rem;">
+            <span style="font-family:'Poppins',sans-serif;font-weight:800;font-size:1rem;color:var(--red-secondary);">
+              {{ req.blood_group }}
+            </span>
+          </td>
+          <td style="padding:.75rem 1rem;font-size:.82rem;color:var(--text-muted);">
+            {{ req.units_fulfilled|default:"0" }}/{{ req.units_required }}
+          </td>
+          <td style="padding:.75rem 1rem;">
+            {% if req.priority == 'emergency' %}
+              <span class="bl-status-badge bl-status-critical">Emergency</span>
+            {% elif req.priority == 'urgent' %}
+              <span class="bl-status-badge bl-status-warning">Urgent</span>
+            {% else %}
+              <span class="bl-status-badge bl-status-info">Normal</span>
+            {% endif %}
+          </td>
+          <td style="padding:.75rem 1rem;">
+            <select class="status-select"
+                    data-request-id="{{ req.request_id }}"
+                    aria-label="Update status for request {{ req.request_id }}">
+              <option value="pending"    {% if req.status == 'pending'    %}selected{% endif %}>Pending</option>
+              <option value="matched"    {% if req.status == 'matched'    %}selected{% endif %}>Matched</option>
+              <option value="in_transit" {% if req.status == 'in_transit' %}selected{% endif %}>In Transit</option>
+              <option value="fulfilled"  {% if req.status == 'fulfilled'  %}selected{% endif %}>Fulfilled</option>
+              <option value="cancelled"  {% if req.status == 'cancelled'  %}selected{% endif %}>Cancelled</option>
+            </select>
+          </td>
+          <td style="padding:.75rem 1rem;font-size:.78rem;color:var(--text-muted);">
+            <time datetime="{{ req.created_at|date:'Y-m-d' }}">{{ req.created_at|date:"d M Y" }}</time>
+          </td>
+          <td style="padding:.75rem 1rem;">
+            {% if req.status == 'in_transit' or req.status == 'matched' %}
+            <a href="{% url 'hospital:track_donor' req.request_id %}"
+               style="font-size:.78rem;color:var(--info);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:.3rem;"
+               aria-label="Track donor for request {{ req.request_id }}">
+              <i class="bi bi-geo-alt" aria-hidden="true"></i> Track
+            </a>
+            {% else %}
+            <span style="font-size:.78rem;color:var(--text-muted);" aria-hidden="true">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="7" style="padding:3.5rem;text-align:center;">
+            <div style="font-size:2rem;margin-bottom:.75rem;" aria-hidden="true">📋</div>
+            <div style="font-size:.875rem;color:var(--text-muted);margin-bottom:.5rem;">
+              {% if status_filter %}
+                No requests with status <strong>{{ status_filter }}</strong>.
+              {% else %}
+                No blood requests found.
+              {% endif %}
+            </div>
+            <a href="{% url 'hospital:create_request' %}"
+               style="color:var(--red-secondary);text-decoration:none;font-weight:600;font-size:.82rem;">
+              Create one →
+            </a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ── Pagination ─────────────────────────────────────── -->
+  {% if requests.has_other_pages %}
+  <nav aria-label="Request pagination" style="margin-top:1.5rem;display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;">
+    {% if requests.has_previous %}
+    <a href="?page={{ requests.previous_page_number }}&status={{ status_filter }}"
+       class="filter-tab" aria-label="Previous page">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </a>
+    {% endif %}
+
+    {% for num in requests.paginator.page_range %}
+      {% if requests.number == num %}
+      <span class="filter-tab active" aria-current="page" aria-label="Page {{ num }}">{{ num }}</span>
+      {% elif num > requests.number|add:'-3' and num < requests.number|add:'3' %}
+      <a href="?page={{ num }}&status={{ status_filter }}"
+         class="filter-tab" aria-label="Page {{ num }}">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+
+    {% if requests.has_next %}
+    <a href="?page={{ requests.next_page_number }}&status={{ status_filter }}"
+       class="filter-tab" aria-label="Next page">
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </a>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  // ── Read CSRF token from cookie (not from template literal) ──
+  function getCsrfToken() {
+    const name = 'csrftoken';
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const c = cookies[i].trim();
+      if (c.startsWith(name + '=')) {
+        return decodeURIComponent(c.slice(name.length + 1));
+      }
+    }
+    // Fallback: read from hidden input in any form on the page
+    const inp = document.querySelector('[name=csrfmiddlewaretoken]');
+    return inp ? inp.value : '';
+  }
+
+  // ── Notification helper ───────────────────────────────────
+  const notif = document.getElementById('status-notification');
+
+  function showNotification(msg, type) {
+    if (!notif) return;
+    notif.textContent = msg;
+    notif.style.display = 'block';
+    notif.style.opacity = '1';
+    const colors = {
+      success : { bg: 'rgba(34,197,94,.12)',  border: 'rgba(34,197,94,.3)',  color: 'var(--success)' },
+      error   : { bg: 'rgba(229,57,53,.12)',  border: 'rgba(229,57,53,.3)',  color: 'var(--red-secondary)' },
+      loading : { bg: 'rgba(59,130,246,.08)', border: 'rgba(59,130,246,.25)', color: '#3B82F6' },
+    };
+    const c = colors[type] || colors.loading;
+    notif.style.background   = c.bg;
+    notif.style.border       = '1px solid ' + c.border;
+    notif.style.color        = c.color;
+    if (type !== 'loading') {
+      setTimeout(function () {
+        notif.style.opacity = '0';
+        setTimeout(function () { notif.style.display = 'none'; }, 350);
+      }, 3000);
+    }
+  }
+
+  // ── AJAX status update ────────────────────────────────────
+  document.querySelectorAll('.status-select').forEach(function (select) {
+    const originalValue = select.value;
+
+    select.addEventListener('change', function () {
+      const requestId = this.dataset.requestId;
+      const newStatus = this.value;
+      const self      = this;
+      const csrf      = getCsrfToken();
+
+      if (!csrf) {
+        showNotification('Security token missing. Please refresh the page.', 'error');
+        self.value = originalValue;
+        return;
+      }
+
+      self.classList.add('saving');
+      showNotification('Updating status…', 'loading');
+
+      fetch('/hospital/request/' + encodeURIComponent(requestId) + '/update/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRFToken': csrf,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: 'status=' + encodeURIComponent(newStatus),
+      })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        self.classList.remove('saving');
+        if (data.success) {
+          self.classList.add('saved');
+          showNotification('Status updated to "' + newStatus + '"', 'success');
+          setTimeout(function () { self.classList.remove('saved'); }, 1600);
+        } else {
+          throw new Error(data.error || 'Update failed');
+        }
+      })
+      .catch(function (err) {
+        self.classList.remove('saving');
+        self.classList.add('error');
+        self.value = originalValue;   // revert on failure
+        showNotification('Failed to update: ' + err.message, 'error');
+        setTimeout(function () { self.classList.remove('error'); }, 2000);
+      });
+    });
+  });
+
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}I Want To Donate — BloodLink{% endblock %}
+{% block content %}
+<div class="container" style="max-width:760px;margin:32px auto;padding:0 16px;">
+  <h2 style="font-size:22px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">🩸 I Want To Donate</h2>
+  <p style="color:var(--text-muted);margin-bottom:24px;">Select a registered BloodLink hospital or blood bank to send your donation request.</p>
+
+  <!-- TOAST -->
+  <div id="toast" style="display:none;position:fixed;bottom:24px;right:24px;background:#48bb78;
+    color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;z-index:9999;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);"></div>
+
+  <!-- HOSPITALS -->
+  <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;color:var(--text-primary);">🏥 Hospitals</h3>
+  {% if hospitals %}
+  <div style="display:grid;gap:12px;margin-bottom:28px;">
+    {% for h in hospitals %}
+    <div style="background:var(--bg-card);border-radius:12px;padding:16px 20px;border:1px solid var(--border-color);
+      box-shadow:0 2px 6px rgba(0,0,0,.2);display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-weight:700;font-size:15px;color:var(--text-primary);">{{ h.hospital_name }}</div>
+        <div style="font-size:13px;color:var(--text-muted);">{{ h.get_district_display }} · {{ h.address|truncatechars:60 }}</div>
+        <div style="font-size:12px;color:var(--text-muted);">📞 {{ h.phone }}</div>
+      </div>
+      <button onclick="sendRequest('hospital', {{ h.pk }}, '{{ h.hospital_name|escapejs }}')"
+        style="background:#667eea;color:#fff;border:none;border-radius:8px;
+        padding:8px 18px;cursor:pointer;font-weight:600;white-space:nowrap;">
+        Request
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p style="color:var(--text-muted);margin-bottom:24px;">No active hospitals registered yet.</p>
+  {% endif %}
+
+  <!-- BLOOD BANKS -->
+  <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;color:var(--text-primary);">🏦 Blood Banks</h3>
+  {% if bloodbanks %}
+  <div style="display:grid;gap:12px;">
+    {% for bb in bloodbanks %}
+    <div style="background:var(--bg-card);border-radius:12px;padding:16px 20px;border:1px solid var(--border-color);
+      box-shadow:0 2px 6px rgba(0,0,0,.2);display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-weight:700;font-size:15px;color:var(--text-primary);">{{ bb.bank_name }}</div>
+        <div style="font-size:13px;color:var(--text-muted);">{{ bb.get_district_display }} · {{ bb.address|truncatechars:60 }}</div>
+        <div style="font-size:12px;color:var(--text-muted);">📞 {{ bb.phone }}</div>
+      </div>
+      <button onclick="sendRequest('bloodbank', {{ bb.pk }}, '{{ bb.bank_name|escapejs }}')"
+        style="background:var(--red-primary);color:#fff;border:none;border-radius:8px;
+        padding:8px 18px;cursor:pointer;font-weight:600;white-space:nowrap;">
+        Request
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p style="color:var(--text-muted);">No active blood banks registered yet.</p>
+  {% endif %}
+</div>
+
+<!-- Message modal -->
+<div id="msgModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:9998;align-items:center;justify-content:center;">
+  <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:28px;width:400px;max-width:90vw;">
+    <h3 id="modalTitle" style="font-size:17px;font-weight:700;margin-bottom:12px;color:var(--text-primary);"></h3>
+    <textarea id="modalMsg" placeholder="Optional message (e.g. preferred date, blood group info…)"
+      style="width:100%;height:90px;padding:10px;background:var(--bg-primary);color:var(--text-primary);
+      border:1px solid var(--border-color);border-radius:8px;font-size:14px;resize:none;box-sizing:border-box;"></textarea>
+    <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;">
+      <button onclick="closeModal()"
+        style="padding:8px 18px;background:var(--border-color);color:var(--text-primary);border:none;border-radius:8px;cursor:pointer;">Cancel</button>
+      <button id="confirmBtn" onclick="confirmSend()"
+        style="padding:8px 20px;background:#667eea;color:#fff;border:none;border-radius:8px;
+        cursor:pointer;font-weight:600;">Send Request</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let _type, _id;
+function sendRequest(type, id, name) {
+  _type = type; _id = id;
+  document.getElementById('modalTitle').textContent = 'Request to donate at ' + name;
+  document.getElementById('modalMsg').value = '';
+  document.getElementById('msgModal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('msgModal').style.display = 'none'; }
+function getCsrfToken() {
+  return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+function confirmSend() {
+  const msg = document.getElementById('modalMsg').value;
+  document.getElementById('confirmBtn').textContent = 'Sending…';
+  fetch("{% url 'notifications:create_donation_request' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCsrfToken(), 'Content-Type': 'application/x-www-form-urlencoded',
+      'X-Requested-With': 'XMLHttpRequest'},
+    body: `target_type=${_type}&target_id=${_id}&message=${encodeURIComponent(msg)}`
+  }).then(r => r.json()).then(d => {
+    closeModal();
+    const toast = document.getElementById('toast');
+    toast.textContent = '✅ Donation request sent!';
+    toast.style.display = 'block';
+    setTimeout(() => toast.style.display = 'none', 3000);
+    document.getElementById('confirmBtn').textContent = 'Send Request';
+  }).catch(err => {
+    document.getElementById('confirmBtn').textContent = 'Send Request';
+    const toast = document.getElementById('toast');
+    toast.style.background = '#e53e3e';
+    toast.textContent = '❌ Failed to send request. Please try again.';
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; toast.style.background = '#48bb78'; }, 3000);
+    console.error('Donation request failed:', err);
+  });
+}
+</script>
+{% endblock %}

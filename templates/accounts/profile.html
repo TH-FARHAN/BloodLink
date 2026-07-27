@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+.fade-in{animation:fadeInUp .45s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.36)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.sec-title{font-weight:700;font-size:1rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;}
+.field-label{font-size:.7rem;font-weight:600;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem;display:block;}
+.pw-wrap{position:relative;}
+.pw-toggle{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:rgba(255,255,255,.25);font-size:.85rem;transition:color .2s;padding:0;display:flex;align-items:center;}
+.pw-toggle:hover{color:var(--red-secondary);}
+.strength-row{display:flex;gap:3px;margin-top:.35rem;}
+.seg{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.06);transition:background .3s;}
+.pw-hint{font-size:.62rem;color:rgba(255,255,255,.2);margin-top:.25rem;transition:color .3s;}
+.success-banner{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);border-radius:var(--radius-md);padding:.875rem 1rem;margin-bottom:1rem;color:var(--success);font-size:.82rem;display:flex;align-items:center;gap:.6rem;}
+.error-banner{background:rgba(229,57,53,.08);border:1px solid rgba(229,57,53,.3);border-radius:var(--radius-md);padding:.875rem 1rem;margin-bottom:1rem;color:var(--red-secondary);font-size:.82rem;display:flex;align-items:center;gap:.6rem;}
+</style>
+{% endblock %}
+
+{% block title %}My Profile — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+  <!-- Breadcrumb -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% if user.role == 'donor' %}{% url 'donor:dashboard' %}{% elif user.role == 'hospital' %}{% url 'hospital:dashboard' %}{% else %}{% url 'bloodbank:dashboard' %}{% endif %}"
+       style="color:var(--text-muted);text-decoration:none;font-size:.875rem;">
+      <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+    <span style="color:var(--border-color);">/</span>
+    <span style="font-size:.875rem;">My Profile</span>
+  </div>
+
+  <!-- Messages -->
+  {% for message in messages %}
+  <div class="{% if message.tags == 'success' %}success-banner{% else %}error-banner{% endif %} fade-in">
+    <i class="bi bi-{% if message.tags == 'success' %}check-circle-fill{% else %}exclamation-circle-fill{% endif %}"></i>
+    {{ message }}
+  </div>
+  {% endfor %}
+
+  <div class="row g-4">
+
+    <!-- Left: Avatar + quick info -->
+    <div class="col-lg-4">
+      <div class="bl-card text-center fade-in">
+        <div style="width:80px;height:80px;background:rgba(229,57,53,.1);border:2px solid rgba(229,57,53,.25);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;margin:0 auto 1rem;">
+          {% if user.role == 'donor' %}🩸{% elif user.role == 'hospital' %}🏥{% else %}🧪{% endif %}
+        </div>
+        <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.25rem;">
+          {{ user.get_full_name|default:user.username }}
+        </div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-top:.2rem;">@{{ user.username }}</div>
+        <div class="d-flex justify-content-center gap-2 mt-2">
+          <span class="bl-badge bl-badge-medium">{{ user.get_role_display }}</span>
+          {% if user.blood_group %}
+          <span class="bl-badge bl-badge-critical">{{ user.blood_group }}</span>
+          {% endif %}
+        </div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:1rem;">
+          <i class="bi bi-calendar me-1"></i>Member since {{ user.date_joined|date:"M Y" }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Edit Forms -->
+    <div class="col-lg-8">
+
+      <!-- Personal Info Form -->
+      <div class="bl-card mb-3 fade-in s1">
+        <div class="sec-title"><i class="bi bi-person text-red"></i>Personal Information</div>
+
+        <form method="post" action="{% url 'accounts:update_profile' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="form_type" value="profile">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="field-label">First Name</label>
+              <input type="text" name="first_name" value="{{ user.first_name }}"
+                     class="form-control bl-input" placeholder="First name" maxlength="50">
+            </div>
+            <div class="col-md-6">
+              <label class="field-label">Last Name</label>
+              <input type="text" name="last_name" value="{{ user.last_name }}"
+                     class="form-control bl-input" placeholder="Last name" maxlength="50">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="field-label">Email</label>
+              <input type="email" name="email" value="{{ user.email }}"
+                     class="form-control bl-input" placeholder="Email address" required>
+            </div>
+            <div class="col-md-6">
+              <label class="field-label">Phone</label>
+              <input type="tel" name="phone" value="{{ user.phone|default:'' }}"
+                     class="form-control bl-input" placeholder="+91 XXXXX XXXXX"
+                     pattern="[0-9+\-\s]{7,15}" maxlength="15">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="field-label">District</label>
+              <select name="district" class="form-select bl-input">
+                <option value="">Select district</option>
+                {% for d in districts %}
+                <option value="{{ d }}" {% if user.district == d %}selected{% endif %}>{{ d|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% if user.role == 'donor' %}
+            <div class="col-md-6">
+              <label class="field-label">Blood Group</label>
+              <select name="blood_group" class="form-select bl-input">
+                <option value="">Select blood group</option>
+                {% for bg in blood_groups %}
+                <option value="{{ bg }}" {% if user.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% endif %}
+          </div>
+
+          <button type="submit" class="btn-bl-primary">
+            <i class="bi bi-check-circle me-1"></i> Save Changes
+          </button>
+        </form>
+      </div>
+
+      <!-- Change Password Form -->
+      <div class="bl-card fade-in s2">
+        <div class="sec-title"><i class="bi bi-shield-lock text-red"></i>Change Password</div>
+            
+        <form method="post" action="{% url 'accounts:change_password' %}" novalidate id="pw-form">
+          {% csrf_token %}
+          <input type="hidden" name="form_type" value="password">
+          <div class="mb-3">
+            <label class="field-label">Current Password</label>
+            <div class="pw-wrap">
+              <input type="password" name="old_password" id="old-pw"
+                     class="form-control bl-input" placeholder="Enter current password"
+                     autocomplete="current-password" required>
+              <button type="button" class="pw-toggle" onclick="togglePw('old-pw',this)">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="field-label">New Password</label>
+              <div class="pw-wrap">
+                <input type="password" name="new_password1" id="new-pw1"
+                       class="form-control bl-input" placeholder="New password"
+                       autocomplete="new-password" required oninput="checkPwStrength(this.value)">
+                <button type="button" class="pw-toggle" onclick="togglePw('new-pw1',this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              <div class="strength-row">
+                <div class="seg" id="seg1"></div><div class="seg" id="seg2"></div>
+                <div class="seg" id="seg3"></div><div class="seg" id="seg4"></div>
+              </div>
+              <div class="pw-hint" id="pw-hint">Min 8 chars · uppercase · number</div>
+            </div>
+            <div class="col-md-6">
+              <label class="field-label">Confirm New Password</label>
+              <div class="pw-wrap">
+                <input type="password" name="new_password2" id="new-pw2"
+                       class="form-control bl-input" placeholder="Confirm new password"
+                       autocomplete="new-password" required>
+                <button type="button" class="pw-toggle" onclick="togglePw('new-pw2',this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <button type="submit" class="btn-bl-secondary">
+              <i class="bi bi-key me-1"></i> Update Password
+            </button>
+          
+            <a href="{% url 'accounts:forgot_password' %}"
+               style="font-size:.78rem;color:var(--red-secondary);text-decoration:none;">
+              <i class="bi bi-question-circle me-1"></i>Forgot your current password?
+            </a>
+          </div>
+        </form>
+      </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  const isText = inp.type === 'text';
+  inp.type = isText ? 'password' : 'text';
+  btn.querySelector('i').className = isText ? 'bi bi-eye' : 'bi bi-eye-slash';
+}
+
+function checkPwStrength(val) {
+  const colors = ['#EF5350','#FF7043','#FFA726','#66BB6A'];
+  const labels = ['Weak','Fair','Good','Strong ✓'];
+  let score = 0;
+  if (val.length >= 8)          score++;
+  if (/[A-Z]/.test(val))        score++;
+  if (/[0-9]/.test(val))        score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+
+  [1,2,3,4].forEach(i => {
+    const seg = document.getElementById('seg' + i);
+    if (seg) seg.style.background = i <= score ? colors[score-1] : 'rgba(255,255,255,.06)';
+  });
+  const hint = document.getElementById('pw-hint');
+  if (hint) {
+    hint.textContent = val.length ? labels[score-1] || '' : 'Min 8 chars · uppercase · number';
+    hint.style.color = score >= 3 ? '#66BB6A' : score === 2 ? '#FFA726' : 'rgba(255,255,255,.2)';
+  }
+}
+</script>
+{% endblock %}

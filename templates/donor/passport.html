@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Donor Passport — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{% url 'donor:dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:0.875rem;">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <span style="color:var(--border-color);">/</span>
+        <span style="font-size:0.875rem;color:var(--text-primary);">Donor Passport</span>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <!-- Passport Card -->
+            <div style="background:linear-gradient(135deg,#0d1b2e 0%,#132238 50%,#1a1f35 100%);border:1px solid rgba(229,57,53,0.3);border-radius:24px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,0.5);">
+
+                <!-- Background Pattern -->
+                <div style="position:absolute;top:0;right:0;width:200px;height:200px;background:radial-gradient(circle,rgba(229,57,53,0.1) 0%,transparent 70%);pointer-events:none;"></div>
+                <div style="position:absolute;bottom:0;left:0;width:150px;height:150px;background:radial-gradient(circle,rgba(59,130,246,0.08) 0%,transparent 70%);pointer-events:none;"></div>
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <div style="font-family:'Poppins',sans-serif;font-weight:800;font-size:1.25rem;color:#fff;">
+                            Blood<span style="color:#E53935;">Link</span>
+                        </div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;">
+                            Donor Passport — Kerala
+                        </div>
+                    </div>
+                    <div style="background:rgba(229,57,53,0.1);border:1px solid rgba(229,57,53,0.3);border-radius:8px;padding:0.4rem 0.875rem;font-size:0.75rem;font-weight:600;color:var(--red-secondary);">
+                        🩸 VERIFIED DONOR
+                    </div>
+                </div>
+
+                <hr style="border-color:rgba(255,255,255,0.08);margin:1rem 0;">
+
+                <!-- Main Content -->
+                <div class="row g-4 align-items-center">
+
+                    <!-- Avatar + ID -->
+                    <div class="col-auto">
+                        <div style="width:90px;height:90px;background:linear-gradient(135deg,rgba(229,57,53,0.2),rgba(229,57,53,0.05));border:2px solid rgba(229,57,53,0.3);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2.5rem;">
+                            👤
+                        </div>
+                        <div style="text-align:center;margin-top:0.5rem;">
+                            <div style="font-size:0.65rem;color:var(--text-muted);">ID</div>
+                            <div style="font-size:0.8rem;font-weight:700;color:var(--red-secondary);">{{ profile.donor_id }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="col">
+                        <div style="font-family:'Poppins',sans-serif;font-size:1.5rem;font-weight:700;color:#fff;">
+                            {{ user.first_name }} {{ user.last_name }}
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.2rem;">
+                            @{{ user.username }}
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 mt-2">
+                            <div>
+                                <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Blood Group</div>
+                                <div style="font-family:'Poppins',sans-serif;font-size:1.5rem;font-weight:800;color:var(--red-primary);">
+                                    {{ user.blood_group|default:"—" }}
+                                </div>
+                            </div>
+                            <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+                            <div>
+                                <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Reliability Score</div>
+                                <div style="font-family:'Poppins',sans-serif;font-size:1.5rem;font-weight:800;color:var(--warning);">
+                                    {{ profile.reliability_score }}<span style="font-size:0.875rem;color:var(--text-muted);">/100</span>
+                                </div>
+                            </div>
+                            <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+                            <div>
+                                <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Total Donations</div>
+                                <div style="font-family:'Poppins',sans-serif;font-size:1.5rem;font-weight:800;color:var(--success);">
+                                    {{ profile.total_donations }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- QR Code -->
+                    <div class="col-auto text-center">
+                        <div style="width:90px;height:90px;background:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:6px;">
+                            <img src="{% url 'donor:passport_qr' %}" alt="Donor Passport QR Code" style="width:100%;height:100%;object-fit:contain;">
+                        </div>
+                        <div style="font-size:0.65rem;color:var(--text-muted);margin-top:0.4rem;">Scan QR</div>
+                    </div>
+
+                <hr style="border-color:rgba(255,255,255,0.08);margin:1.25rem 0;">
+
+                <!-- Extra Details -->
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">District</div>
+                        <div style="font-size:0.875rem;font-weight:600;margin-top:0.2rem;">{{ user.district|title|default:"—" }}</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Phone</div>
+                        <div style="font-size:0.875rem;font-weight:600;margin-top:0.2rem;">{{ user.phone|default:"—" }}</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Last Donation</div>
+                        <div style="font-size:0.875rem;font-weight:600;margin-top:0.2rem;">{{ profile.last_donation_date|default:"—" }}</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Status</div>
+                        <div style="margin-top:0.2rem;">
+                            <span class="bl-badge {% if profile.availability_status == 'available' %}bl-badge-good{% elif profile.availability_status == 'busy' %}bl-badge-medium{% else %}bl-badge-critical{% endif %}">
+                                {{ profile.get_availability_status_display }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;flex-wrap:gap:0.5rem;">
+                    <div style="font-size:0.7rem;color:var(--text-muted);">
+                        Member since {{ user.date_joined|date:"M Y" }}
+                    </div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);">
+                        © BloodLink Keralam · 8848272821
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex gap-3 mt-3 justify-content-center flex-wrap">
+                <a href="{% url 'donor:history' %}" class="btn-bl-secondary">
+                    <i class="bi bi-clock-history"></i> Donation History
+                </a>
+                <a href="{% url 'donor:availability' %}" class="btn-bl-primary">
+                    <i class="bi bi-toggle-on"></i> Update Status
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}

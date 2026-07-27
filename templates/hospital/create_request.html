@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Blood Request — BloodLink{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Keyframes ─────────────────────────────────────────── */
+@keyframes fadeInUp   { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+@keyframes shimmer    { 0%{background-position:300% center} 100%{background-position:-300% center} }
+@keyframes accentWave { 0%{left:-60%} 100%{left:160%} }
+@keyframes glowPulse  { 0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)} 50%{box-shadow:0 0 0 14px rgba(229,57,53,0)} }
+
+/* ── Utility ────────────────────────────────────────────── */
+.fade-in { animation: fadeInUp .52s cubic-bezier(.22,1,.36,1) both; }
+.glow-pulse { animation: glowPulse 2.2s ease-in-out infinite; }
+
+/* ── Card ───────────────────────────────────────────────── */
+.bl-card {
+  position: relative; overflow: hidden;
+  transition: transform .22s, box-shadow .22s;
+}
+.bl-card::before {
+  content: '';
+  position: absolute; top: 0; left: -60%;
+  width: 60%; height: 3px;
+  background: linear-gradient(90deg,transparent,rgba(229,57,53,.7),transparent);
+  animation: accentWave 4s ease-in-out infinite;
+  z-index: 1; pointer-events: none;
+}
+
+/* ── Priority selector ──────────────────────────────────── */
+.priority-radio { display: none; }
+.priority-label {
+  display: block;
+  text-align: center;
+  padding: .65rem .5rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  font-size: .82rem; font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition: all .22s;
+  user-select: none;
+}
+.priority-label:hover { border-color: rgba(229,57,53,.4); }
+
+/* Priority states */
+.priority-radio:checked + .priority-label.lbl-normal {
+  background: rgba(59,130,246,.14);
+  border-color: rgba(59,130,246,.5);
+  color: #3B82F6;
+}
+.priority-radio:checked + .priority-label.lbl-urgent {
+  background: rgba(245,158,11,.14);
+  border-color: rgba(245,158,11,.5);
+  color: var(--warning);
+}
+.priority-radio:checked + .priority-label.lbl-emergency {
+  background: rgba(229,57,53,.14);
+  border-color: rgba(229,57,53,.5);
+  color: var(--red-secondary);
+}
+
+/* ── Form field highlight ───────────────────────────────── */
+.bl-input:focus { border-color: rgba(229,57,53,.55) !important; outline: none; }
+.bl-input.is-invalid { border-color: var(--red-primary) !important; }
+.field-error { font-size: .75rem; color: var(--red-secondary); margin-top: .3rem; display: none; }
+.field-error.visible { display: block; }
+
+/* ── Section heading ────────────────────────────────────── */
+.form-section-title {
+  font-size: .72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-weight: 700;
+  margin-bottom: .65rem;
+  padding-bottom: .4rem;
+  border-bottom: 1px solid var(--border-color);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; padding:2rem 0;">
+<div class="container">
+<div class="row justify-content-center">
+<div class="col-lg-7 col-xl-6">
+
+  <!-- ── Breadcrumb ─────────────────────────────────────── -->
+  <nav aria-label="Breadcrumb">
+    <div class="d-flex align-items-center gap-2 mb-4" style="font-size:.875rem;color:var(--text-muted);">
+      <a href="{% url 'hospital:dashboard' %}"
+         style="color:var(--text-muted);text-decoration:none;display:flex;align-items:center;gap:.3rem;">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Dashboard
+      </a>
+      <span style="color:var(--border-color);" aria-hidden="true">/</span>
+      <span aria-current="page">Create Blood Request</span>
+    </div>
+  </nav>
+
+  <!-- ── Page Header ────────────────────────────────────── -->
+  <div class="text-center mb-4">
+    <div class="bl-badge mb-2">
+      <i class="bi bi-droplet-fill" aria-hidden="true"></i> Blood Request
+    </div>
+    <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.5rem;">
+      Create Blood Request
+    </h1>
+    <p style="color:var(--text-muted);font-size:.875rem;margin:0;">
+      {{ hospital.hospital_name }}
+    </p>
+  </div>
+
+  <!-- ── Django Messages ────────────────────────────────── -->
+  {% if messages %}
+    {% for message in messages %}
+    <div class="bl-alert bl-alert-{{ message.tags }} mb-3" role="alert">
+      {% if message.tags == 'success' %}<i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
+      {% elif message.tags == 'error' %}<i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>
+      {% else %}<i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i>{% endif %}
+      {{ message }}
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- ── Form Card ──────────────────────────────────────── -->
+  <div class="bl-card fade-in">
+    <form method="post" novalidate id="blood-request-form" aria-label="Blood request form">
+      {% csrf_token %}
+
+      <!-- Section: Blood Details -->
+      <div class="form-section-title">Blood Details</div>
+
+      <div class="row g-3 mb-3">
+
+        <!-- Blood Group -->
+        <div class="col-md-6">
+          <label for="blood_group" class="form-label">
+            Blood Group <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+          </label>
+          <select name="blood_group" id="blood_group" class="bl-input" required
+                  aria-required="true" aria-describedby="blood_group_error">
+            <option value="">Select Blood Group</option>
+            {% for bg in blood_groups %}
+            <option value="{{ bg }}" {% if form.blood_group.value == bg %}selected{% endif %}>
+              {{ bg }}
+            </option>
+            {% endfor %}
+          </select>
+          <div id="blood_group_error" class="field-error" role="alert">Please select a blood group.</div>
+        </div>
+
+        <!-- Units Required -->
+        <div class="col-md-6">
+          <label for="units_required" class="form-label">
+            Units Required <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+          </label>
+          <input type="number" name="units_required" id="units_required"
+                 class="bl-input"
+                 placeholder="e.g. 2"
+                 min="1" max="20" step="1"
+                 value="{{ form.units_required.value|default:'' }}"
+                 required aria-required="true"
+                 aria-describedby="units_error">
+          <div id="units_error" class="field-error" role="alert">Enter a valid number between 1 and 20.</div>
+        </div>
+
+      </div>
+
+      <!-- Priority Level -->
+      <div class="mb-3">
+        <fieldset>
+          <legend class="form-label">Priority Level</legend>
+          <div class="d-flex gap-2">
+
+            <label style="flex:1;cursor:pointer;">
+              <input type="radio" name="priority" value="normal" class="priority-radio"
+                     id="priority_normal"
+                     {% if not form.priority.value or form.priority.value == 'normal' %}checked{% endif %}>
+              <span class="priority-label lbl-normal">
+                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Normal
+              </span>
+            </label>
+
+            <label style="flex:1;cursor:pointer;">
+              <input type="radio" name="priority" value="urgent" class="priority-radio"
+                     id="priority_urgent"
+                     {% if form.priority.value == 'urgent' %}checked{% endif %}>
+              <span class="priority-label lbl-urgent">
+                <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Urgent
+              </span>
+            </label>
+
+            <label style="flex:1;cursor:pointer;">
+              <input type="radio" name="priority" value="emergency" class="priority-radio"
+                     id="priority_emergency"
+                     {% if form.priority.value == 'emergency' %}checked{% endif %}>
+              <span class="priority-label lbl-emergency">
+                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Emergency
+              </span>
+            </label>
+
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- Section: Patient Details -->
+      <div class="form-section-title mt-4">Patient Details <span style="font-weight:400;text-transform:none;font-size:.7rem;">(optional)</span></div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label for="patient_name" class="form-label">Patient Name</label>
+          <input type="text" name="patient_name" id="patient_name"
+                 class="bl-input"
+                 placeholder="Patient full name"
+                 value="{{ form.patient_name.value|default:'' }}"
+                 maxlength="120">
+        </div>
+        <div class="col-md-6">
+          <label for="reason" class="form-label">Reason</label>
+          <input type="text" name="reason" id="reason"
+                 class="bl-input"
+                 placeholder="e.g. Surgery, Accident, Delivery"
+                 value="{{ form.reason.value|default:'' }}"
+                 maxlength="200">
+        </div>
+      </div>
+
+      <!-- Required By -->
+      <div class="mb-3">
+        <label for="required_by" class="form-label">
+          Required By
+          <span style="font-size:.72rem;color:var(--text-muted);">(optional)</span>
+        </label>
+        <input type="datetime-local" name="required_by" id="required_by"
+               class="bl-input"
+               value="{{ form.required_by.value|default:'' }}"
+               aria-describedby="required_by_hint">
+        <div id="required_by_hint" style="font-size:.72rem;color:var(--text-muted);margin-top:.3rem;">
+          Must be a future date and time.
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="mb-4">
+        <label for="notes" class="form-label">
+          Additional Notes
+          <span style="font-size:.72rem;color:var(--text-muted);">(optional)</span>
+        </label>
+        <textarea name="notes" id="notes" class="bl-input" rows="3"
+                  placeholder="Any additional information for blood bank or donor…"
+                  maxlength="500"
+                  aria-describedby="notes_count">{{ form.notes.value|default:'' }}</textarea>
+        <div id="notes_count" style="font-size:.72rem;color:var(--text-muted);margin-top:.3rem;text-align:right;">
+          <span id="notes-chars">0</span>/500 characters
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn-bl-primary w-100 glow-pulse"
+              id="submit-btn"
+              style="justify-content:center;padding:.8rem;font-size:.95rem;">
+        <i class="bi bi-send" aria-hidden="true"></i>
+        <span id="btn-text">Submit Request</span>
+        <span id="btn-spinner" style="display:none;">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          Submitting…
+        </span>
+      </button>
+
+    </form>
+  </div>
+
+  <!-- Back link -->
+  <div class="text-center mt-3" style="font-size:.8rem;color:var(--text-muted);">
+    <a href="{% url 'hospital:dashboard' %}" style="color:var(--text-muted);text-decoration:none;">
+      <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Dashboard
+    </a>
+  </div>
+
+</div>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  // ── Set datetime-local minimum to now ────────────────────
+  const requiredBy = document.getElementById('required_by');
+  if (requiredBy && !requiredBy.value) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    requiredBy.min = now.toISOString().slice(0, 16);
+  }
+
+  // ── Notes character counter ───────────────────────────────
+  const notesEl    = document.getElementById('notes');
+  const notesCount = document.getElementById('notes-chars');
+  if (notesEl && notesCount) {
+    const update = () => { notesCount.textContent = notesEl.value.length; };
+    update();
+    notesEl.addEventListener('input', update);
+  }
+
+  // ── Client-side validation ────────────────────────────────
+  const form     = document.getElementById('blood-request-form');
+  const submitBtn = document.getElementById('submit-btn');
+  const btnText  = document.getElementById('btn-text');
+  const spinner  = document.getElementById('btn-spinner');
+
+  function showError(id, show) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('visible', show);
+  }
+  function markField(fieldId, invalid) {
+    const el = document.getElementById(fieldId);
+    if (!el) return;
+    el.classList.toggle('is-invalid', invalid);
+  }
+
+  form && form.addEventListener('submit', function (e) {
+    let valid = true;
+
+    // Blood group
+    const bg = document.getElementById('blood_group');
+    const bgInvalid = !bg || !bg.value;
+    markField('blood_group', bgInvalid);
+    showError('blood_group_error', bgInvalid);
+    if (bgInvalid) valid = false;
+
+    // Units
+    const units = document.getElementById('units_required');
+    const uVal  = parseInt(units && units.value, 10);
+    const unitsInvalid = !units || isNaN(uVal) || uVal < 1 || uVal > 20;
+    markField('units_required', unitsInvalid);
+    showError('units_error', unitsInvalid);
+    if (unitsInvalid) valid = false;
+
+    // Required by — must be future if filled
+    const rb    = document.getElementById('required_by');
+    if (rb && rb.value) {
+      const rbDate = new Date(rb.value);
+      if (rbDate <= new Date()) {
+        markField('required_by', true);
+        valid = false;
+      } else {
+        markField('required_by', false);
+      }
+    }
+
+    if (!valid) {
+      e.preventDefault();
+      // Scroll to first error
+      const first = form.querySelector('.is-invalid');
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    // Prevent double-submit
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      btnText.style.display  = 'none';
+      spinner.style.display  = 'inline-flex';
+    }
+  });
+
+})();
+</script>
+{% endblock %}

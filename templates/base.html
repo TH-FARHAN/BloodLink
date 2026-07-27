@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ site_settings.platform_name|default:"BloodLink" }} — {{ site_settings.platform_tagline|default:"Smart Blood Bank Management" }}{% endblock %}</title>
+
+    <!-- SEO -->
+    <meta name="description" content="BloodLink connects donors, hospitals and blood banks across Kerala to save lives in real time.">
+    <meta name="theme-color" content="#081120">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/bloodlink.css' %}">
+
+    {% block extra_css %}{% endblock %}
+
+<style>
+/* ── Mobile nav toggle (no external CSS dependency) ── */
+.bl-navbar { position: relative; }
+.bl-nav-toggle {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 1.35rem;
+    line-height: 1;
+    padding: 0.4rem 0.65rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .2s;
+}
+.bl-nav-toggle:hover { background: rgba(255,255,255,0.12); }
+@media (max-width: 991.98px) {
+    #navLinks.mobile-open {
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch !important;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--bg-primary, #0a0f18);
+        border-top: 1px solid rgba(255,255,255,0.08);
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        padding: 0.75rem 1rem 1rem;
+        gap: 0.15rem;
+        z-index: 1050;
+        box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    }
+    #navLinks .bl-nav-link { padding: 0.65rem 0.5rem; }
+}
+</style>
+
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+<body>
+
+{% csrf_token %}
+
+<!-- ======= MESSAGES ======= -->
+{% if messages %}
+<div style="position:fixed;top:80px;right:1.5rem;z-index:9999;min-width:300px;max-width:420px;">
+    {% for message in messages %}
+    <div class="bl-alert bl-alert-{{ message.tags }} bl-alert-auto mb-2" role="alert">
+        {% if message.tags == 'success' %}<i class="bi bi-check-circle-fill"></i>
+        {% elif message.tags == 'error' %}<i class="bi bi-exclamation-circle-fill"></i>
+        {% else %}<i class="bi bi-info-circle-fill"></i>{% endif %}
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ======= NAVBAR ======= -->
+<nav class="bl-navbar">
+    <div class="container">
+        <div class="d-flex align-items-center justify-content-between">
+
+            <!-- Brand -->
+            <a href="{% url 'core:home' %}" class="bl-brand">
+                Blood<span>Link</span><span class="brand-dot"></span>
+            </a>
+
+            <!-- Mobile menu toggle — shown only below the lg breakpoint,
+                 where the nav links below are otherwise hidden entirely -->
+            <button class="bl-nav-toggle d-lg-none" id="navToggle"
+                    type="button" aria-label="Toggle navigation" aria-expanded="false">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <!-- Desktop Nav -->
+            <div class="d-none d-lg-flex align-items-center gap-1" id="navLinks">
+                <a href="{% url 'core:home' %}" class="bl-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
+            
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser or user.role == 'admin' %}
+                    <a href="{% url 'bl_admin:dashboard' %}" class="bl-nav-link">Dashboard</a>
+                    <a href="{% url 'bl_admin:users' %}" class="bl-nav-link">Users</a>
+                    <a href="{% url 'bl_admin:hospitals' %}" class="bl-nav-link">Hospitals</a>
+                    <a href="{% url 'bl_admin:contact_messages' %}" class="bl-nav-link">📩 Messages</a>
+                    <a href="{% url 'analytics:dashboard' %}" class="bl-nav-link">Analytics</a>
+                    <a href="{% url 'bl_admin:settings' %}" class="bl-nav-link">Settings</a>
+                    {% elif user.role == 'donor' %}
+                    <a href="{% url 'donor:dashboard' %}" class="bl-nav-link">Dashboard</a>
+                    <a href="{% url 'donor:passport' %}" class="bl-nav-link">Passport</a>
+                    <a href="{% url 'donor:history' %}" class="bl-nav-link">History</a>
+                    <a href="{% url 'notifications:donate_intent' %}" class="bl-nav-link" style="color:#e53e3e;">🩸 Donate</a>
+                    <a href="{% url 'notifications:donor_incoming_requests' %}" class="bl-nav-link">Requests</a>
+                    <a href="{% url 'analytics:leaderboard' %}" class="bl-nav-link">🏆 Leaderboard</a>
+                    <a href="{% url 'analytics:community' %}" class="bl-nav-link">📊 Community</a>
+                    <a href="{% url 'emergency:sos' %}" class="bl-nav-link" style="color:var(--red-secondary);">
+                        🚨 SOS
+                    </a>
+                    {% elif user.role == 'hospital' %}
+                    <a href="{% url 'hospital:dashboard' %}" class="bl-nav-link">Dashboard</a>
+                    <a href="{% url 'hospital:create_request' %}" class="bl-nav-link">Request Blood</a>
+                    <a href="{% url 'hospital:request_management' %}" class="bl-nav-link">Requests</a>
+                    <a href="{% url 'notifications:incoming_donation_requests' %}" class="bl-nav-link">🩸 Donors</a>
+                    <a href="{% url 'analytics:predictions' %}" class="bl-nav-link">📊 Predictions</a>
+                    <a href="{% url 'emergency:sos' %}" class="bl-nav-link" style="color:var(--red-secondary);">
+                        🚨 SOS
+                    </a>
+                    {% elif user.role == 'blood_bank' %}
+                    <a href="{% url 'bloodbank:dashboard' %}" class="bl-nav-link">Dashboard</a>
+                    <a href="{% url 'bloodbank:inventory' %}" class="bl-nav-link">Inventory</a>
+                    <a href="{% url 'bloodbank:expiry' %}" class="bl-nav-link">Expiry</a>
+                    <a href="{% url 'bloodbank:transfer' %}" class="bl-nav-link">Transfer</a>
+                    <a href="{% url 'notifications:incoming_donation_requests' %}" class="bl-nav-link">🩸 Donors</a>
+                    {% endif %}
+                
+                {% else %}
+                    <a href="{% url 'core:about' %}" class="bl-nav-link">About</a>
+                    <a href="{% url 'core:facilities' %}" class="bl-nav-link">Facilities</a>
+                    <a href="{% url 'emergency:sos' %}" class="bl-nav-link" style="color:var(--red-secondary);">🚨 SOS</a>
+                    <a href="{% url 'core:contact' %}" class="bl-nav-link">Contact</a>
+                {% endif %}
+            </div>
+
+            <!-- Auth Buttons -->
+            <div class="d-flex align-items-center gap-2">
+                {% if user.is_authenticated %}
+                  <!-- 🔔 NOTIFICATION BELL -->
+                {% include 'notifications/notification_bell.html' %}
+                <a href="{% url 'accounts:profile' %}"
+                   style="font-size:0.8rem;color:var(--text-muted);text-decoration:none;display:flex;align-items:center;gap:0.3rem;"
+                   title="My Profile">
+                  <i class="bi bi-person-circle" style="font-size:1rem;"></i>
+                  <span class="d-none d-md-block">{{ user.first_name|default:user.username }}</span>
+                </a>
+                <a href="{% url 'accounts:logout' %}" class="btn-bl-secondary" style="padding:0.45rem 1rem;font-size:0.8rem;">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span class="d-none d-sm-inline">Logout</span>
+                </a>
+                {% else %}
+                <a href="{% url 'accounts:login' %}" class="btn-bl-secondary" style="padding:0.45rem 1rem;font-size:0.8rem;">
+                    Login
+                </a>
+                <a href="{% url 'accounts:register' %}" class="btn-bl-primary" style="padding:0.45rem 1rem;font-size:0.8rem;">
+                    Register
+                </a>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</nav>
+
+<!-- ======= MAIN CONTENT ======= -->
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<!-- ======= FOOTER ======= -->
+<footer class="bl-footer">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Brand -->
+            <div class="col-lg-3 col-md-6">
+                <div class="bl-footer-brand">Blood<span>Link</span></div>
+                <p class="bl-footer-desc mt-2">
+                    BloodLink is a unified platform connecting donors, hospitals and blood banks across Keralam.
+                </p>
+                <div class="d-flex gap-2 mt-3">
+                    <a href="https://wa.me/918848272821" target="_blank" style="color:var(--text-muted);font-size:1.1rem;transition:color 0.2s;" onmouseover="this.style.color='#E53935'" onmouseout="this.style.color='var(--text-muted)'"><i class="bi bi-whatsapp"></i></a>
+                    <a href="https://www.instagram.com/farraannn/" style="color:var(--text-muted);font-size:1.1rem;transition:color 0.2s;" onmouseover="this.style.color='#E53935'" onmouseout="this.style.color='var(--text-muted)'"><i class="bi bi-instagram"></i></a>
+                    <a href="mailto:testfidhu@gmail.com" style="color:var(--text-muted);font-size:1.1rem;transition:color 0.2s;" onmouseover="this.style.color='#E53935'" onmouseout="this.style.color='var(--text-muted)'"><i class="bi bi-envelope-fill"></i></a>
+                    <a href="https://www.linkedin.com/in/muhammedfarhan-t-h/" style="color:var(--text-muted);font-size:1.1rem;transition:color 0.2s;" onmouseover="this.style.color='#E53935'" onmouseout="this.style.color='var(--text-muted)'"><i class="bi bi-linkedin"></i></a>
+                </div>
+            </div>
+
+            <!-- For Donors -->
+            <div class="col-lg-2 col-md-3 col-6">
+                <div class="bl-footer-heading">For Donors</div>
+                {% if not user.is_authenticated %}
+                <a href="{% url 'accounts:register' %}" class="bl-footer-link">Register</a>
+                {% endif %}
+                {% if user.is_authenticated and user.role == 'donor' %}
+                <a href="{% url 'donor:dashboard' %}" class="bl-footer-link">Eligibility Check</a>
+                <a href="{% url 'donor:passport' %}" class="bl-footer-link">Donor Passport</a>
+                <a href="{% url 'donor:history' %}" class="bl-footer-link">Donation History</a>
+                <a href="{% url 'donor:journey' %}" class="bl-footer-link">Blood Journey</a>
+                {% endif %}
+            </div>
+
+            <!-- For Hospitals -->
+            <div class="col-lg-2 col-md-3 col-6">
+                <div class="bl-footer-heading">For Hospitals</div>
+                {% if user.is_authenticated and user.role == 'hospital' %}
+                <a href="{% url 'hospital:create_request' %}" class="bl-footer-link">Request Blood</a>
+                <a href="{% url 'hospital:dashboard' %}" class="bl-footer-link">Track Donor</a>
+                <a href="{% url 'hospital:request_management' %}" class="bl-footer-link">Requests</a>
+                <a href="{% url 'analytics:predictions' %}" class="bl-footer-link">Blood Predictions</a>
+                {% else %}
+                <a href="{% url 'accounts:register' %}" class="bl-footer-link">Register as Hospital</a>
+                {% endif %}
+                <a href="{% url 'emergency:sos' %}" class="bl-footer-link">Emergency SOS</a>
+            </div>
+
+            <!-- For Blood Banks -->
+            <div class="col-lg-2 col-md-6 col-6">
+                <div class="bl-footer-heading">For Blood Banks</div>
+                {% if user.is_authenticated and user.role == 'blood_bank' %}
+                <a href="{% url 'bloodbank:add_units' %}" class="bl-footer-link">Add Blood Units</a>
+                <a href="{% url 'bloodbank:inventory' %}" class="bl-footer-link">Inventory</a>
+                <a href="{% url 'bloodbank:expiry' %}" class="bl-footer-link">Expiry Monitoring</a>
+                <a href="{% url 'bloodbank:transfer' %}" class="bl-footer-link">Blood Transfer</a>
+                {% else %}
+                <a href="{% url 'accounts:register' %}" class="bl-footer-link">Register as Blood Bank</a>
+                <a href="{% url 'core:facilities' %}" class="bl-footer-link">Find a Blood Bank</a>
+                {% endif %}
+            </div>
+
+            <!-- Emergency -->
+            <div class="col-lg-3 col-md-6">
+                <div class="bl-footer-heading">Emergency?</div>
+                <div class="bl-footer-emergency">
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem;">Call Blood SOS</div>
+                    <div style="font-family:'Poppins',sans-serif;font-size:1.3rem;font-weight:700;color:var(--red-primary);">
+                        <i class="bi bi-telephone-fill me-2"></i>{{ site_settings.emergency_hotline|default:"+91 8848272821" }}
+                    </div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.25rem;">Available 24×7</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Bottom -->
+        <div class="bl-footer-bottom d-flex flex-wrap justify-content-between align-items-center">
+            <span>© 2026 BloodLink. All rights reserved.</span>
+            <span>Made with <i class="bi bi-heart-fill text-red"></i> for Kerala</span>
+        </div>
+    </div>
+</footer>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+{% load static %}
+<script src="{% static 'js/bloodlink.js' %}"></script>
+
+{% block extra_js %}{% endblock %}
+
+<script>
+// Auto-dismiss Django messages after 5 seconds
+document.addEventListener('DOMContentLoaded', function () {
+  const messages = document.querySelectorAll('.alert, .sec-banner, [class*="message"]');
+  if (!messages.length) return;
+
+  messages.forEach(function (msg) {
+    // Fade out after 4.5s, remove at 5s
+    setTimeout(function () {
+      msg.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+      msg.style.opacity    = '0';
+      msg.style.transform  = 'translateY(-8px)';
+    }, 4500);
+
+    setTimeout(function () {
+      msg.remove();
+    }, 5000);
+  });
+});
+
+// Mobile nav toggle
+document.addEventListener('DOMContentLoaded', function () {
+  var toggle = document.getElementById('navToggle');
+  var links  = document.getElementById('navLinks');
+  if (!toggle || !links) return;
+
+  function closeMenu() {
+    links.classList.remove('mobile-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML = '<i class="bi bi-list"></i>';
+  }
+
+  toggle.addEventListener('click', function () {
+    var isOpen = links.classList.toggle('mobile-open');
+    toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    toggle.innerHTML = isOpen ? '<i class="bi bi-x-lg"></i>' : '<i class="bi bi-list"></i>';
+  });
+
+  // Close the menu after tapping a link — otherwise it stays open after navigating
+  links.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', closeMenu);
+  });
+
+  // Close if the window is resized back up to desktop width
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 992) closeMenu();
+  });
+});
+</script>
+
+</body>
+</html>

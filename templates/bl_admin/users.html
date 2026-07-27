@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes countPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}All Users — BloodLink Admin{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container-fluid px-4">
+
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <a href="{% url 'bl_admin:dashboard' %}" style="font-size:0.875rem;color:var(--text-muted);text-decoration:none;">
+                <i class="bi bi-arrow-left me-1"></i>Dashboard
+            </a>
+            <h2 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.5rem;margin:0.25rem 0 0;">
+                All Users
+            </h2>
+            <div style="font-size:0.8rem;color:var(--text-muted);">{{ total }} total users</div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bl-card mb-3" style="padding:1rem;">
+        <form method="get" class="d-flex flex-wrap gap-3 align-items-end">
+            <div style="flex:1;min-width:200px;">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" class="form-control bl-input"
+                       placeholder="Username, email, name..."
+                       value="{{ search }}">
+            </div>
+            <div>
+                <label class="form-label">Role</label>
+                <select name="role" class="form-select bl-input" style="min-width:130px;" onchange="this.form.submit()">
+                    <option value="">All Roles</option>
+                    <option value="donor" {% if role_filter == 'donor' %}selected{% endif %}>Donor</option>
+                    <option value="hospital" {% if role_filter == 'hospital' %}selected{% endif %}>Hospital</option>
+                    <option value="blood_bank" {% if role_filter == 'blood_bank' %}selected{% endif %}>Blood Bank</option>
+                    <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Verified</label>
+                <select name="verified" class="form-select bl-input" style="min-width:120px;" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    <option value="yes" {% if verified_filter == 'yes' %}selected{% endif %}>Verified</option>
+                    <option value="no" {% if verified_filter == 'no' %}selected{% endif %}>Pending</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-bl-primary" style="padding:0.5rem 1.25rem;">
+                <i class="bi bi-search"></i> Search
+            </button>
+            {% if search or role_filter or verified_filter %}
+            <a href="{% url 'bl_admin:users' %}" class="btn-bl-secondary" style="padding:0.5rem 1rem;">
+                Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+        <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:rgba(255,255,255,0.03);border-bottom:1px solid var(--border-color);">
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">User</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">Role</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">District</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:center;">Blood</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:center;">Status</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:left;">Joined</th>
+                    <th style="padding:1rem 1.25rem;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;text-align:center;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr class="row-anim" style="border-bottom:1px solid var(--border-color);"
+                    onmouseover="this.style.background='rgba(255,255,255,0.02)'"
+                    onmouseout="this.style.background='transparent'">
+                    <td style="padding:1rem 1.25rem;">
+                        <div style="display:flex;align-items:center;gap:0.75rem;">
+                            <div style="width:36px;height:36px;background:rgba(229,57,53,0.1);
+                                        border:1px solid rgba(229,57,53,0.2);border-radius:50%;
+                                        display:flex;align-items:center;justify-content:center;font-size:1rem;">👤</div>
+                            <div>
+                                <div style="font-weight:600;font-size:0.875rem;">{{ u.get_full_name|default:u.username }}</div>
+                                <div style="font-size:0.72rem;color:var(--text-muted);">{{ u.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="padding:1rem 1.25rem;">
+                        <span class="bl-badge bl-badge-medium">{{ u.get_role_display }}</span>
+                    </td>
+                    <td style="padding:1rem 1.25rem;font-size:0.875rem;color:var(--text-muted);">
+                        {{ u.district|title|default:"—" }}
+                    </td>
+                    <td style="padding:1rem 1.25rem;text-align:center;">
+                        {% if u.blood_group %}
+                        <span style="background:rgba(229,57,53,0.12);border:1px solid rgba(229,57,53,0.25);
+                                     color:var(--red-secondary);font-weight:700;font-size:0.8rem;
+                                     padding:0.2rem 0.5rem;border-radius:6px;">
+                            {{ u.blood_group }}
+                        </span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="padding:1rem 1.25rem;text-align:center;">
+                        <span class="bl-badge {% if u.is_verified %}bl-badge-good{% else %}bl-badge-medium{% endif %}">
+                            {% if u.is_verified %}✅ Verified{% else %}⏳ Pending{% endif %}
+                        </span>
+                    </td>
+                    <td style="padding:1rem 1.25rem;font-size:0.8rem;color:var(--text-muted);">
+                        {{ u.date_joined|date:"d M Y" }}
+                    </td>
+                    <td style="padding:1rem 1.25rem;text-align:center;">
+                        <a href="{% url 'bl_admin:user_detail' u.id %}"
+                           style="font-size:0.75rem;color:var(--info);text-decoration:none;
+                                  border:1px solid rgba(59,130,246,0.3);padding:0.25rem 0.75rem;
+                                  border-radius:6px;">
+                            <i class="bi bi-eye me-1"></i>View
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="padding:3rem;text-align:center;color:var(--text-muted);">
+                        No users found
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}

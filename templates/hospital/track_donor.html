@@ -1,0 +1,446 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Track Donor — BloodLink{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Keyframes ─────────────────────────────────────────── */
+@keyframes fadeInUp   { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+@keyframes accentWave { 0%{left:-60%} 100%{left:160%} }
+@keyframes pulse      { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.55;transform:scale(1.45)} }
+
+/* ── Utility ────────────────────────────────────────────── */
+.fade-in { animation: fadeInUp .52s cubic-bezier(.22,1,.36,1) both; }
+
+/* ── Card ───────────────────────────────────────────────── */
+.bl-card {
+  position: relative; overflow: hidden;
+  transition: transform .22s, box-shadow .22s;
+}
+.bl-card::before {
+  content: '';
+  position: absolute; top: 0; left: -60%;
+  width: 60%; height: 3px;
+  background: linear-gradient(90deg,transparent,rgba(229,57,53,.7),transparent);
+  animation: accentWave 4s ease-in-out infinite;
+  z-index: 1; pointer-events: none;
+}
+
+/* ── Map ────────────────────────────────────────────────── */
+#tracking-map {
+  height: 460px; width: 100%;
+  border-radius: var(--radius-lg);
+}
+
+/* ── Live pulse dot ─────────────────────────────────────── */
+.live-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--success);
+  animation: pulse 1.5s ease-in-out infinite;
+  display: inline-block;
+}
+
+/* ── Detail row ─────────────────────────────────────────── */
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .6rem 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: .82rem;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-label { color: var(--text-muted); }
+.detail-value { font-weight: 600; }
+
+/* ── Avatar initials ────────────────────────────────────── */
+.avatar {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--red-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+/* ── No-match placeholder ───────────────────────────────── */
+.no-match {
+  text-align: center;
+  padding: 1.5rem 0;
+  color: var(--text-muted);
+  font-size: .875rem;
+}
+
+/* ── Panel section heading ──────────────────────────────── */
+.panel-heading {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  font-size: .9rem;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: .5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; padding:2rem 0;">
+<div class="container">
+
+  <!-- ── Breadcrumb ─────────────────────────────────────── -->
+  <nav aria-label="Breadcrumb">
+    <div class="d-flex align-items-center gap-2 mb-4" style="font-size:.875rem;color:var(--text-muted);">
+      <a href="{% url 'hospital:dashboard' %}"
+         style="color:var(--text-muted);text-decoration:none;display:flex;align-items:center;gap:.3rem;">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Dashboard
+      </a>
+      <span aria-hidden="true" style="color:var(--border-color);">/</span>
+      <a href="{% url 'hospital:request_management' %}"
+         style="color:var(--text-muted);text-decoration:none;">Requests</a>
+      <span aria-hidden="true" style="color:var(--border-color);">/</span>
+      <span aria-current="page">Track Donor</span>
+    </div>
+  </nav>
+
+  <!-- ── Page Header ────────────────────────────────────── -->
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+      <div class="bl-badge mb-1">
+        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Live Tracking
+      </div>
+      <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.4rem;margin:0;">
+        Tracking Donor
+      </h1>
+      <div style="font-size:.82rem;color:var(--text-muted);margin-top:.3rem;">
+        Request:
+        <strong>{{ blood_request.request_id }}</strong>
+        &nbsp;·&nbsp;
+        <span style="color:var(--red-secondary);font-weight:800;">{{ blood_request.blood_group }}</span>
+        &nbsp;·&nbsp;
+        {{ blood_request.units_required }} Unit{{ blood_request.units_required|pluralize }}
+      </div>
+    </div>
+
+    <!-- Live indicator -->
+    {% if blood_request.status == 'in_transit' %}
+    <div role="status" aria-label="Live tracking active"
+         style="display:flex;align-items:center;gap:.5rem;
+                background:rgba(34,197,94,.1);
+                border:1px solid rgba(34,197,94,.25);
+                border-radius:50px;padding:.4rem 1rem;">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span style="font-size:.78rem;font-weight:700;color:var(--success);">Live</span>
+    </div>
+    {% elif blood_request.status == 'fulfilled' %}
+    <div style="display:flex;align-items:center;gap:.5rem;
+                background:rgba(34,197,94,.1);
+                border:1px solid rgba(34,197,94,.25);
+                border-radius:50px;padding:.4rem 1rem;">
+      <i class="bi bi-check-circle-fill" style="color:var(--success);font-size:.85rem;" aria-hidden="true"></i>
+      <span style="font-size:.78rem;font-weight:700;color:var(--success);">Delivered</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ── Main Layout ────────────────────────────────────── -->
+  <div class="row g-3">
+
+    <!-- Map Column -->
+    <div class="col-lg-8">
+      <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+        <div id="tracking-map"
+             role="application"
+             aria-label="Live map showing donor location and route to {{ hospital.hospital_name }}">
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Panel Column -->
+    <div class="col-lg-4">
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+
+        <!-- Donor Info Card -->
+        <div class="bl-card fade-in">
+          <div class="panel-heading">
+            <i class="bi bi-person-circle" style="color:var(--red-secondary);" aria-hidden="true"></i>
+            Matched Donor
+          </div>
+
+          {% if blood_request.matched_donor %}
+          <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+            <div class="avatar" aria-hidden="true">
+              {{ blood_request.matched_donor.user.first_name|first|upper|default:"?" }}
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                {{ blood_request.matched_donor.user.get_full_name|default:"Unknown Donor" }}
+              </div>
+              <div style="font-size:.75rem;color:var(--text-muted);">
+                ID: {{ blood_request.matched_donor.donor_id }}
+              </div>
+            </div>
+            <div style="font-family:'Poppins',sans-serif;font-weight:900;font-size:1.25rem;color:var(--red-secondary);flex-shrink:0;">
+              {{ blood_request.matched_donor.user.blood_group|default:blood_request.blood_group }}
+            </div>
+          </div>
+          {% else %}
+          <div class="no-match" role="status">
+            <i class="bi bi-person-x" style="font-size:1.75rem;display:block;margin-bottom:.5rem;" aria-hidden="true"></i>
+            No donor matched yet.<br>
+            <span style="font-size:.78rem;">The system is searching for an available donor.</span>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Journey Details Card -->
+        <div class="bl-card fade-in">
+          <div class="panel-heading">
+            <i class="bi bi-speedometer2" style="color:var(--info);" aria-hidden="true"></i>
+            Journey Details
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label">Distance</span>
+            <span class="detail-value" id="distance-val">
+              {% if tracking and tracking.distance_km %}
+                {{ tracking.distance_km|floatformat:1 }} km
+              {% else %}
+                <span style="color:var(--text-muted);">—</span>
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label">ETA</span>
+            <span class="detail-value" id="eta-val" style="color:var(--success);">
+              {% if tracking and tracking.eta_minutes %}
+                ~{{ tracking.eta_minutes }} min{{ tracking.eta_minutes|pluralize }}
+              {% else %}
+                <span style="color:var(--text-muted);">—</span>
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label">Status</span>
+            <span class="detail-value">
+              {% if blood_request.status == 'in_transit' %}
+                <span class="bl-status-badge bl-status-info">In Transit</span>
+              {% elif blood_request.status == 'matched' %}
+                <span class="bl-status-badge bl-status-warning">Matched</span>
+              {% elif blood_request.status == 'fulfilled' %}
+                <span class="bl-status-badge bl-status-active">Fulfilled</span>
+              {% elif blood_request.status == 'pending' %}
+                <span class="bl-status-badge bl-status-warning">Pending</span>
+              {% else %}
+                <span class="bl-status-badge bl-status-info">{{ blood_request.get_status_display|default:blood_request.status }}</span>
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label">Last Updated</span>
+            <span class="detail-value" id="last-updated" style="font-size:.78rem;color:var(--text-muted);">
+              {% if tracking and tracking.last_updated %}
+                <time datetime="{{ tracking.last_updated|date:'c' }}">
+                  {{ tracking.last_updated|date:"h:i A" }}
+                </time>
+              {% else %}
+                <span style="color:var(--text-muted);">—</span>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        <!-- Request Info Card -->
+        <div class="bl-card fade-in">
+          <div class="panel-heading">
+            <i class="bi bi-file-medical" style="color:var(--warning);" aria-hidden="true"></i>
+            Request Info
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label">Blood Group</span>
+            <span style="font-weight:800;color:var(--red-secondary);font-family:'Poppins',sans-serif;">
+              {{ blood_request.blood_group }}
+            </span>
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label">Units Required</span>
+            <span class="detail-value">{{ blood_request.units_required }}</span>
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label">Priority</span>
+            <span>
+              {% if blood_request.priority == 'emergency' %}
+                <span class="bl-status-badge bl-status-critical">Emergency</span>
+              {% elif blood_request.priority == 'urgent' %}
+                <span class="bl-status-badge bl-status-warning">Urgent</span>
+              {% else %}
+                <span class="bl-status-badge bl-status-info">Normal</span>
+              {% endif %}
+            </span>
+          </div>
+
+          {% if blood_request.patient_name %}
+          <div class="detail-row">
+            <span class="detail-label">Patient</span>
+            <span class="detail-value">{{ blood_request.patient_name }}</span>
+          </div>
+          {% endif %}
+
+          {% if blood_request.required_by %}
+          <div class="detail-row">
+            <span class="detail-label">Required By</span>
+            <span class="detail-value" style="font-size:.78rem;">
+              <time datetime="{{ blood_request.required_by|date:'c' }}">
+                {{ blood_request.required_by|date:"d M Y, h:i A" }}
+              </time>
+            </span>
+          </div>
+          {% endif %}
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{# Leaflet JS is already loaded in base.html — do NOT add duplicate script tag #}
+<script>
+(function () {
+  'use strict';
+
+  // ── Safe coordinate parsing with Kerala defaults ──────────
+  function safeFloat(val, fallback) {
+    var parsed = parseFloat(val);
+    return isNaN(parsed) ? fallback : parsed;
+  }
+
+  var hospitalLat = safeFloat('{{ hospital.latitude|default:"" }}',   10.016);
+  var hospitalLng = safeFloat('{{ hospital.longitude|default:"" }}',  76.310);
+  var donorLat    = safeFloat('{{ tracking.donor_lat|default:"" }}',  10.080);
+  var donorLng    = safeFloat('{{ tracking.donor_lng|default:"" }}',  76.380);
+
+  // ── Map ───────────────────────────────────────────────────
+  var map = L.map('tracking-map', {
+    center: [(hospitalLat + donorLat) / 2, (hospitalLng + donorLng) / 2],
+    zoom: 12,
+    zoomControl: true,
+  });
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    maxZoom: 19,
+  }).addTo(map);
+
+  // ── Custom icon factory ───────────────────────────────────
+  function makeIcon(emoji, bg) {
+    return L.divIcon({
+      html: '<div style="background:' + bg + ';width:38px;height:38px;border-radius:50%;' +
+            'display:flex;align-items:center;justify-content:center;font-size:1.05rem;' +
+            'border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.45);">' + emoji + '</div>',
+      className: '',
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
+      popupAnchor: [0, -22],
+    });
+  }
+
+  // ── Markers ───────────────────────────────────────────────
+  L.marker([hospitalLat, hospitalLng], { icon: makeIcon('🏥', '#E53935') })
+    .addTo(map)
+    .bindPopup('<strong>{{ hospital.hospital_name|escapejs }}</strong><br>{{ hospital.get_district_display|escapejs }}');
+
+  var donorMarker = L.marker([donorLat, donorLng], { icon: makeIcon('🩸', '#22C55E') })
+    .addTo(map)
+    .bindPopup('Donor Location');
+
+  // ── Route polyline ────────────────────────────────────────
+  var routeLine = L.polyline(
+    [[donorLat, donorLng], [hospitalLat, hospitalLng]],
+    { color: '#E53935', weight: 3, dashArray: '8, 6', opacity: .8 }
+  ).addTo(map);
+
+  // ── Fit bounds to show both markers ──────────────────────
+  map.fitBounds([
+    [Math.min(hospitalLat, donorLat), Math.min(hospitalLng, donorLng)],
+    [Math.max(hospitalLat, donorLat), Math.max(hospitalLng, donorLng)],
+  ], { padding: [48, 48] });
+
+  // ── Live polling (every 20 s) when in transit ─────────────
+  {% if blood_request.status == 'in_transit' or blood_request.status == 'matched' %}
+  var requestId = '{{ blood_request.request_id|escapejs }}';
+
+  function pollTracking() {
+    fetch('/hospital/request/' + encodeURIComponent(requestId) + '/tracking/', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    })
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (!data) return;
+
+      // Update marker position
+      var newLat = parseFloat(data.donor_lat);
+      var newLng = parseFloat(data.donor_lng);
+      if (!isNaN(newLat) && !isNaN(newLng)) {
+        donorMarker.setLatLng([newLat, newLng]);
+        routeLine.setLatLngs([[newLat, newLng], [hospitalLat, hospitalLng]]);
+      }
+
+      // Update panel values
+      var distEl = document.getElementById('distance-val');
+      if (distEl && data.distance_km != null) {
+        distEl.textContent = parseFloat(data.distance_km).toFixed(1) + ' km';
+      }
+      var etaEl = document.getElementById('eta-val');
+      if (etaEl && data.eta_minutes != null) {
+        etaEl.textContent = '~' + data.eta_minutes + ' min';
+      }
+      var updEl = document.getElementById('last-updated');
+      if (updEl && data.last_updated) {
+        updEl.textContent = data.last_updated;
+      }
+
+      // Stop polling if delivered
+      if (data.status === 'fulfilled') {
+        clearInterval(pollTimer);
+      }
+    })
+    .catch(function () { /* silently ignore network errors */ });
+  }
+
+  // Poll immediately then every 20 s
+  setTimeout(pollTracking, 3000);
+  var pollTimer = setInterval(pollTracking, 20000);
+
+  // Clean up on page unload
+  window.addEventListener('beforeunload', function () { clearInterval(pollTimer); });
+  {% endif %}
+
+})();
+</script>
+
+<script>
+function refreshTracking() {
+    fetch("{% url 'hospital:track_donor_status' blood_request.request_id %}")
+        .then(res => res.json())
+        .then(data => {
+            if (data.distance_km !== null) {
+                document.getElementById('distance-value').textContent = data.distance_km + ' km';
+            }
+            if (data.eta_minutes !== null) {
+                document.getElementById('eta-value').textContent = data.eta_minutes + ' min';
+            }
+        });
+}
+setInterval(refreshTracking, 15000);  // refresh every 15s
+refreshTracking();
+</script>
+{% endblock %}

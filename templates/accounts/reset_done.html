@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Password Changed — BloodLink{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-page {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg-primary);
+    position: relative; overflow: hidden;
+}
+.auth-page::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+        linear-gradient(rgba(229,57,53,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(229,57,53,0.04) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: grid-scroll 20s linear infinite;
+}
+@keyframes grid-scroll {
+    0%   { background-position: 0 0; }
+    100% { background-position: 50px 50px; }
+}
+.auth-glow {
+    position: absolute;
+    width: 500px; height: 500px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(76,175,80,0.07) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.done-card {
+    position: relative; z-index: 2;
+    width: 100%; max-width: 400px;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px;
+    padding: 3rem 2.2rem;
+    text-align: center;
+    box-shadow:
+        0 0 0 1px rgba(76,175,80,0.08),
+        0 40px 80px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.07);
+    animation: card-enter .6s cubic-bezier(0.22,1,0.36,1) both;
+    overflow: hidden;
+}
+@keyframes card-enter {
+    from { opacity:0; transform: translateY(24px) scale(0.97); }
+    to   { opacity:1; transform: translateY(0) scale(1); }
+}
+.done-card::before {
+    content: '';
+    position: absolute; top: 0; left: -100%; width: 60%; height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(76,175,80,0.8), transparent);
+    animation: card-wave 3.5s ease-in-out infinite;
+}
+@keyframes card-wave {
+    0%   { left: -60%; }
+    100% { left: 160%; }
+}
+
+/* Success checkmark */
+.done-check {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(76,175,80,0.12);
+    border: 2px solid rgba(76,175,80,0.3);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 2rem; color: #66BB6A;
+    animation: check-pop .5s cubic-bezier(0.22,1,0.36,1) .3s both, glow-pulse 2.5s ease-in-out 1s infinite;
+}
+@keyframes check-pop {
+    from { transform: scale(0) rotate(-45deg); opacity: 0; }
+    to   { transform: scale(1) rotate(0deg);   opacity: 1; }
+}
+@keyframes glow-pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(76,175,80,0.3); }
+    50%      { box-shadow: 0 0 0 14px rgba(76,175,80,0); }
+}
+
+.done-title {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 800; font-size: 1.5rem;
+    color: #fff; margin-bottom: .5rem;
+}
+.done-sub {
+    font-size: .83rem; color: rgba(255,255,255,0.4);
+    line-height: 1.65; margin-bottom: 2rem;
+}
+
+.done-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: .55rem;
+    width: 100%;
+    background: linear-gradient(135deg, #c62828, #E53935) !important;
+    border: none !important; border-radius: 14px !important;
+    color: #fff !important; font-weight: 700 !important;
+    font-size: .92rem !important; padding: .85rem 2rem !important;
+    text-decoration: none;
+    transition: transform .25s, box-shadow .25s !important;
+    box-shadow: 0 6px 24px rgba(229,57,53,0.35) !important;
+    position: relative; overflow: hidden;
+}
+.done-btn::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    background-size: 300% auto;
+    animation: btn-wave 2.5s linear infinite; border-radius: inherit;
+}
+@keyframes btn-wave {
+    0%   { background-position: 300% center; }
+    100% { background-position: -300% center; }
+}
+.done-btn:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 10px 36px rgba(229,57,53,0.5) !important;
+    color: #fff !important;
+}
+
+/* Auto redirect bar */
+.redirect-bar-wrap {
+    margin-top: 1rem;
+    height: 3px; background: rgba(255,255,255,0.07);
+    border-radius: 99px; overflow: hidden;
+}
+.redirect-bar {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #E53935, #FF5252);
+    border-radius: 99px;
+    animation: shrink 5s linear forwards;
+    transform-origin: left;
+}
+@keyframes shrink {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}
+.redirect-note {
+    font-size: .68rem; color: rgba(255,255,255,0.22);
+    margin-top: .5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-glow"></div>
+
+    <div class="done-card">
+
+        <div class="done-check">
+            <i class="bi bi-check-lg"></i>
+        </div>
+
+        <div class="done-title">Password Changed!</div>
+        <div class="done-sub">
+            Your BloodLink password has been updated successfully.
+            You can now sign in with your new password.
+        </div>
+
+        <a href="{% url 'accounts:login' %}" class="done-btn">
+            <i class="bi bi-box-arrow-in-right"></i>
+            Go to Login
+        </a>
+
+        <div class="redirect-bar-wrap">
+            <div class="redirect-bar"></div>
+        </div>
+        <div class="redirect-note">Redirecting automatically in 5 seconds…</div>
+
+    </div>
+</div>
+
+<script>
+// Auto redirect after 5 seconds
+setTimeout(() => {
+    window.location.href = "{% url 'accounts:login' %}";
+}, 5000);
+</script>
+{% endblock %}

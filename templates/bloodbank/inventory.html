@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:300% center}100%{background-position:-300% center}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes countPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounceSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Inventory — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+    <!-- Breadcrumb -->
+    <div class="d-flex align-items-center gap-2 mb-4"
+         style="font-size:0.875rem;color:var(--text-muted);">
+        <a href="{% url 'bloodbank:dashboard' %}"
+           style="color:var(--text-muted);text-decoration:none;">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <span style="color:var(--border-color);">/</span>
+        <span>Inventory</span>
+    </div>
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <div class="bl-badge mb-1">
+                <i class="bi bi-droplet-half"></i> Inventory
+            </div>
+            <h2 style="font-family:'Poppins',sans-serif;font-weight:700;
+                       font-size:1.4rem;margin:0;">
+                Blood Inventory
+            </h2>
+            <div style="font-size:0.8rem;color:var(--text-muted);">
+                {{ bank.bank_name }}
+            </div>
+        </div>
+        <a href="{% url 'bloodbank:add_units' %}" class="btn-bl-primary">
+            <i class="bi bi-plus-circle"></i> Add Units
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="bl-card fade-in" style="padding:1rem 1.25rem;margin-bottom:1rem;">
+        <form method="get" class="d-flex gap-3 align-items-end flex-wrap">
+            <div>
+                <label class="form-label" style="font-size:0.78rem;">
+                    Blood Group
+                </label>
+                <select name="blood_group" class="bl-input"
+                        style="padding:0.4rem 0.8rem;font-size:0.82rem;width:auto;">
+                    <option value="all"
+                        {% if blood_group_filter == 'all' %}selected{% endif %}>
+                        All Groups
+                    </option>
+                    {% for bg in blood_groups %}
+                    <option value="{{ bg }}"
+                        {% if blood_group_filter == bg %}selected{% endif %}>
+                        {{ bg }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:0.78rem;">
+                    Status
+                </label>
+                <select name="status" class="bl-input"
+                        style="padding:0.4rem 0.8rem;font-size:0.82rem;width:auto;">
+                    <option value="all"
+                        {% if status_filter == 'all' %}selected{% endif %}>
+                        All Status
+                    </option>
+                    <option value="available"
+                        {% if status_filter == 'available' %}selected{% endif %}>
+                        Available
+                    </option>
+                    <option value="reserved"
+                        {% if status_filter == 'reserved' %}selected{% endif %}>
+                        Reserved
+                    </option>
+                    <option value="used"
+                        {% if status_filter == 'used' %}selected{% endif %}>
+                        Used
+                    </option>
+                    <option value="expired"
+                        {% if status_filter == 'expired' %}selected{% endif %}>
+                        Expired
+                    </option>
+                    <option value="discarded"
+                        {% if status_filter == 'discarded' %}selected{% endif %}>
+                        Discarded
+                    </option>
+                </select>
+            </div>
+            <button type="submit" class="btn-bl-primary"
+                    style="padding:0.4rem 1.2rem;font-size:0.82rem;">
+                <i class="bi bi-funnel"></i> Filter
+            </button>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bl-card fade-in" style="padding:0;overflow:hidden;">
+        <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                    <th style="padding:0.75rem 1.5rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">
+                        Unit ID
+                    </th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">
+                        Blood
+                    </th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">
+                        Donor
+                    </th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">
+                        Collected
+                    </th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">
+                        Expiry
+                    </th>
+                    <th style="padding:0.75rem 1rem;font-size:0.72rem;
+                               color:var(--text-muted);font-weight:600;
+                               text-transform:uppercase;text-align:left;">
+                        Status
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for unit in units %}
+            <tr class="row-anim" style="border-bottom:1px solid var(--border-color);">
+                <td style="padding:0.75rem 1.5rem;font-size:0.82rem;
+                           font-weight:600;">
+                    {{ unit.unit_id }}
+                </td>
+                <td style="padding:0.75rem 1rem;">
+                    <span style="font-family:'Poppins',sans-serif;
+                                 font-weight:700;font-size:1rem;
+                                 color:var(--red-secondary);">
+                        {{ unit.blood_group }}
+                    </span>
+                </td>
+                <td style="padding:0.75rem 1rem;font-size:0.82rem;
+                           color:var(--text-muted);">
+                    {{ unit.donor_name|default:"—" }}
+                </td>
+                <td style="padding:0.75rem 1rem;font-size:0.82rem;
+                           color:var(--text-muted);">
+                    {{ unit.collected_date }}
+                </td>
+                <td style="padding:0.75rem 1rem;font-size:0.82rem;">
+                    {% if unit.expiry_status == 'expired' %}
+                    <span style="color:var(--red-secondary);">
+                        {{ unit.expiry_date }}
+                    </span>
+                    {% elif unit.expiry_status == 'critical' %}
+                    <span style="color:var(--warning);">
+                        {{ unit.expiry_date }}
+                        <span style="font-size:0.7rem;">({{ unit.days_until_expiry }}d)</span>
+                    </span>
+                    {% elif unit.expiry_status == 'warning' %}
+                    <span style="color:var(--info);">
+                        {{ unit.expiry_date }}
+                        <span style="font-size:0.7rem;">({{ unit.days_until_expiry }}d)</span>
+                    </span>
+                    {% else %}
+                    <span style="color:var(--success);">
+                        {{ unit.expiry_date }}
+                    </span>
+                    {% endif %}
+                </td>
+                <td style="padding:0.75rem 1rem;">
+                    <select class="bl-input unit-status-select" data-unit-id="{{ unit.unit_id }}"
+                            style="padding:0.3rem 0.6rem;font-size:0.78rem;">
+                        {% for val, label in unit.UNIT_STATUS_CHOICES %}{% endfor %}
+                        <option value="available" {% if unit.status == 'available' %}selected{% endif %}>Available</option>
+                        <option value="reserved"  {% if unit.status == 'reserved' %}selected{% endif %}>Reserved</option>
+                        <option value="used"      {% if unit.status == 'used' %}selected{% endif %}>Used</option>
+                        <option value="expired"   {% if unit.status == 'expired' %}selected{% endif %}>Expired</option>
+                        <option value="discarded" {% if unit.status == 'discarded' %}selected{% endif %}>Discarded</option>
+                    </select>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6"
+                    style="padding:3rem;text-align:center;
+                           color:var(--text-muted);font-size:0.875rem;">
+                    No units found.
+                    <a href="{% url 'bloodbank:add_units' %}"
+                       style="color:var(--red-secondary);text-decoration:none;">
+                       Add units →
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<script>
+function getCookie(name) {
+    const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return v ? v.pop() : '';
+}
+document.querySelectorAll('.unit-status-select').forEach(sel => {
+    sel.addEventListener('change', function() {
+        fetch(`/bloodbank/inventory/unit/${this.dataset.unitId}/status/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `status=${this.value}`,
+        })
+        .then(r => r.json())
+        .then(data => { if (!data.success) alert('Update failed: ' + data.error); });
+    });
+});
+</script>
+{% endblock %}

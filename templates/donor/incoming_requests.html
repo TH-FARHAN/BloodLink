@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.5)}}
+.fade-in{animation:fadeInUp .45s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.36)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+
+/* Request card */
+.req-card{
+  padding:1.25rem;border:1px solid var(--border-color);
+  border-radius:var(--radius-lg);margin-bottom:1rem;
+  background:rgba(255,255,255,.025);transition:all .2s;
+}
+.req-card:hover{border-color:rgba(229,57,53,.3);background:rgba(229,57,53,.03);}
+.req-card.priority-emergency{border-left:4px solid var(--red-primary);}
+.req-card.priority-urgent{border-left:4px solid var(--warning);}
+.req-card.priority-normal{border-left:4px solid var(--info);}
+
+/* Blood group badge */
+.blood-badge{
+  width:52px;height:52px;border-radius:50%;
+  background:rgba(229,57,53,.1);border:2px solid rgba(229,57,53,.3);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Poppins',sans-serif;font-weight:800;font-size:1rem;
+  color:var(--red-primary);flex-shrink:0;
+}
+
+/* Accept/Decline buttons */
+.btn-accept{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.55rem 1.1rem;border:none;border-radius:var(--radius-md);
+  background:linear-gradient(135deg,#1a7a2e,#22C55E);
+  color:#fff;font-weight:700;font-size:.82rem;cursor:pointer;
+  transition:all .2s;box-shadow:0 4px 14px rgba(34,197,94,.3);
+}
+.btn-accept:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(34,197,94,.45);}
+.btn-decline{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.55rem 1.1rem;border:1px solid rgba(229,57,53,.3);
+  border-radius:var(--radius-md);background:rgba(229,57,53,.06);
+  color:var(--red-secondary);font-weight:700;font-size:.82rem;cursor:pointer;
+  transition:all .2s;
+}
+.btn-decline:hover{background:rgba(229,57,53,.12);border-color:rgba(229,57,53,.5);}
+
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--red-primary);animation:pulse 1.2s infinite;display:inline-block;}
+
+/* Eligibility warning */
+.not-eligible-banner{
+  background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);
+  border-radius:var(--radius-md);padding:.875rem 1rem;margin-bottom:1rem;
+  font-size:.82rem;color:var(--warning);
+}
+
+/* Empty state */
+.empty-state{text-align:center;padding:3.5rem 1rem;color:var(--text-muted);}
+.empty-state-icon{font-size:3.5rem;margin-bottom:1rem;opacity:.5;}
+</style>
+{% endblock %}
+
+{% block title %}Incoming Requests — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-3 mb-1">
+        <a href="{% url 'donor:dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:.875rem;">
+          <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <span style="color:var(--border-color);">/</span>
+        <span style="font-size:.875rem;">Incoming Requests</span>
+      </div>
+      <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.5rem;margin:0;">
+        Blood Requests For You
+      </h1>
+    </div>
+    {% if pending_count > 0 %}
+    <span class="bl-badge bl-badge-critical" style="font-size:.85rem;padding:.4rem .9rem;">
+      <span class="live-dot me-1"></span>{{ pending_count }} Pending
+    </span>
+    {% endif %}
+  </div>
+
+  <!-- Eligibility Warning -->
+  {% if not can_donate %}
+<div class="not-eligible-banner fade-in">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
+  <strong>You are not currently eligible to donate.</strong>
+  {% if next_eligible_date %}
+    You will be eligible again on <strong>{{ next_eligible_date }}</strong>.
+  {% else %}
+    Please update your profile or contact support.   {# ← instead of showing nothing #}
+  {% endif %}
+  Requests shown below will be auto-declined while you are ineligible.
+</div>
+{% endif %}
+
+  <!-- Messages -->
+  {% if messages %}
+    {% for message in messages %}
+    <div class="bl-alert bl-alert-{{ message.tags }} mb-3">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- Requests List -->
+    <div class="col-lg-8">
+
+      {% if requests %}
+        {% for req in requests %}
+        <div class="req-card fade-in priority-{{ req.priority }}">
+          <div class="d-flex align-items-start gap-3">
+
+            <!-- Blood Group -->
+            <div class="blood-badge">{{ req.blood_group }}</div>
+
+            <!-- Info -->
+            <div style="flex:1;min-width:0;">
+              <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <span style="font-weight:700;font-size:.9rem;">{{ req.hospital_name }}</span>
+                <span class="bl-badge {% if req.priority == 'emergency' %}bl-badge-critical{% elif req.priority == 'urgent' %}bl-badge-medium{% else %}bl-badge-good{% endif %}">
+                  {{ req.priority|title }}
+                </span>
+              </div>
+              <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;">
+                <i class="bi bi-geo-alt me-1"></i>{{ req.district|title }}
+                &nbsp;·&nbsp;
+                <i class="bi bi-droplet me-1"></i>{{ req.units_required }} unit{{ req.units_required|pluralize }} needed
+                {% if req.patient_name %}
+                &nbsp;·&nbsp;
+                <i class="bi bi-person me-1"></i>{{ req.patient_name }}
+                {% endif %}
+              </div>
+              <div style="font-size:.75rem;color:var(--text-muted);">
+                <i class="bi bi-clock me-1"></i>Requested {{ req.created_at|timesince }} ago
+                {% if req.required_by %}
+                &nbsp;·&nbsp;<i class="bi bi-calendar me-1"></i>Needed by {{ req.required_by|date:"d M Y" }}
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Status badge if already responded -->
+            {% if req.donor_response %}
+            <span class="bl-badge {% if req.donor_response == 'accepted' %}bl-badge-good{% else %}bl-badge-critical{% endif %}">
+              {{ req.donor_response|title }}
+            </span>
+            {% endif %}
+          </div>
+
+          <!-- Action Buttons -->
+          {% if not req.donor_response %}
+          <div class="d-flex gap-2 mt-3 pt-3" style="border-top:1px solid var(--border-color);">
+            {# Accept via POST #}
+            <form method="post" action="{% url 'notifications:blood_request_respond' req.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="response" value="accepted">
+              <button type="submit" class="btn-accept"
+                      {% if not can_donate %}disabled title="Not eligible to donate"{% endif %}>
+                <i class="bi bi-check-circle"></i> Accept
+              </button>
+            </form>
+
+            {# Decline via POST — FIXED: was "declined", model choices only allow "rejected" #}
+            <form method="post" action="{% url 'notifications:blood_request_respond' req.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="response" value="rejected">
+              <button type="submit" class="btn-decline">
+                <i class="bi bi-x-circle"></i> Decline
+              </button>
+            </form>
+
+            <!-- View hospital details -->
+            {% if req.reason %}
+            <button type="button" class="btn-bl-secondary"
+                    style="padding:.5rem .9rem;font-size:.78rem;margin-left:auto;"
+                    onclick="toggleReason({{ req.id }})">
+              <i class="bi bi-info-circle"></i> Details
+            </button>
+            {% endif %}
+          </div>
+
+          <!-- Expandable Reason -->
+          {% if req.reason %}
+          <div id="reason-{{ req.id }}" style="display:none;margin-top:.75rem;padding:.75rem;background:rgba(255,255,255,.03);border:1px solid var(--border-color);border-radius:var(--radius-md);">
+            <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.35rem;">Reason for Request</div>
+            <div style="font-size:.82rem;line-height:1.6;">{{ req.reason }}</div>
+          </div>
+          {% endif %}
+
+          {% else %}
+          <div class="mt-3 pt-3" style="border-top:1px solid var(--border-color);font-size:.78rem;color:var(--text-muted);">
+            You responded: <strong style="color:{% if req.donor_response == 'accepted' %}var(--success){% else %}var(--red-secondary){% endif %}">{{ req.donor_response|title }}</strong>
+          </div>
+          {% endif %}
+
+        </div>
+        {% endfor %}
+
+        <!-- Pagination -->
+        {% if requests.has_other_pages %}
+        <div class="d-flex justify-content-center gap-2 mt-3">
+          {% if requests.has_previous %}
+          <a href="?page={{ requests.previous_page_number }}" class="btn-bl-secondary" style="padding:.45rem 1rem;font-size:.8rem;">← Prev</a>
+          {% endif %}
+          <span style="display:flex;align-items:center;font-size:.8rem;color:var(--text-muted);">
+            {{ requests.number }} / {{ requests.paginator.num_pages }}
+          </span>
+          {% if requests.has_next %}
+          <a href="?page={{ requests.next_page_number }}" class="btn-bl-secondary" style="padding:.45rem 1rem;font-size:.8rem;">Next →</a>
+          {% endif %}
+        </div>
+        {% endif %}
+
+      {% else %}
+        <div class="bl-card empty-state fade-in">
+          <div class="empty-state-icon">📭</div>
+          <div style="font-weight:600;font-size:1rem;margin-bottom:.5rem;">No incoming requests</div>
+          <div style="font-size:.82rem;">
+            When a hospital needs your blood type in your area, requests will appear here.
+          </div>
+          <a href="{% url 'donor:availability' %}" class="btn-bl-primary mt-3" style="display:inline-flex;">
+            <i class="bi bi-toggle-on me-2"></i> Set Yourself Available
+          </a>
+        </div>
+      {% endif %}
+
+    </div>
+
+    <!-- Sidebar: Tips -->
+    <div class="col-lg-4">
+      <div class="bl-card fade-in s1">
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:.875rem;">
+          <i class="bi bi-lightbulb text-red me-2"></i>Before Accepting
+        </div>
+        <ul style="list-style:none;padding:0;margin:0;">
+          <li style="display:flex;gap:.6rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.65rem;">
+            <i class="bi bi-check-circle-fill" style="color:var(--success);flex-shrink:0;margin-top:1px;"></i>
+            Ensure you are physically fit to donate
+          </li>
+          <li style="display:flex;gap:.6rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.65rem;">
+            <i class="bi bi-check-circle-fill" style="color:var(--success);flex-shrink:0;margin-top:1px;"></i>
+            Eat a healthy meal 2–3 hours before going
+          </li>
+          <li style="display:flex;gap:.6rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.65rem;">
+            <i class="bi bi-check-circle-fill" style="color:var(--success);flex-shrink:0;margin-top:1px;"></i>
+            Drink plenty of water beforehand
+          </li>
+          <li style="display:flex;gap:.6rem;font-size:.8rem;color:var(--text-muted);margin-bottom:.65rem;">
+            <i class="bi bi-check-circle-fill" style="color:var(--success);flex-shrink:0;margin-top:1px;"></i>
+            Carry a valid photo ID
+          </li>
+          <li style="display:flex;gap:.6rem;font-size:.8rem;color:var(--text-muted);">
+            <i class="bi bi-check-circle-fill" style="color:var(--success);flex-shrink:0;margin-top:1px;"></i>
+            Accepting commits you — the hospital is depending on you
+          </li>
+        </ul>
+      </div>
+
+      <div class="bl-card mt-3 fade-in s2">
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:.875rem;">
+          <i class="bi bi-person-check text-red me-2"></i>Your Availability
+        </div>
+        <div style="display:flex;align-items:center;gap:.75rem;padding:.75rem;background:rgba(255,255,255,.03);border:1px solid var(--border-color);border-radius:var(--radius-md);">
+          <span class="bl-badge {% if availability == 'available' %}bl-badge-good{% elif availability == 'busy' %}bl-badge-medium{% else %}bl-badge-critical{% endif %}"
+                style="font-size:.8rem;">
+            {{ availability|title|default:"Unknown" }}
+          </span>
+          <span style="font-size:.8rem;color:var(--text-muted);">Current status</span>
+          <a href="{% url 'donor:availability' %}" style="margin-left:auto;font-size:.78rem;color:var(--red-secondary);text-decoration:none;">Change →</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+function toggleReason(id) {
+  const el = document.getElementById('reason-' + id);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+
+<script>
+if (navigator.geolocation) {
+    function sendLocation(position) {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch("{% url 'notifications:update_donor_location' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrftoken,
+            },
+            body: `lat=${lat}&lng=${lng}`
+        });
+    }
+
+    // Send once immediately, then keep updating every 20 seconds
+    navigator.geolocation.getCurrentPosition(sendLocation);
+    setInterval(() => {
+        navigator.geolocation.getCurrentPosition(sendLocation);
+    }, 20000);
+}
+</script>
+{% endblock %}

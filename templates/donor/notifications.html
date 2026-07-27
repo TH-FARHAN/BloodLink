@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.fade-in{animation:fadeInUp .45s cubic-bezier(.22,1,.36,1) both}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.36)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+
+/* Notification item */
+.notif-item{
+  display:flex;align-items:flex-start;gap:1rem;
+  padding:1rem;background:rgba(255,255,255,.03);
+  border:1px solid var(--border-color);border-radius:var(--radius-md);
+  margin-bottom:.75rem;transition:all .2s;cursor:pointer;
+  text-decoration:none;color:inherit;
+}
+.notif-item:hover{background:rgba(229,57,53,.05);border-color:rgba(229,57,53,.25);}
+.notif-item.unread{border-left:3px solid var(--red-primary);}
+.notif-item.unread .notif-title{color:var(--text-primary);}
+.notif-item:not(.unread) .notif-title{color:var(--text-muted);}
+
+.notif-icon-wrap{
+  width:42px;height:42px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:1.2rem;
+}
+.notif-icon-request{background:rgba(229,57,53,.1);border:1px solid rgba(229,57,53,.2);}
+.notif-icon-reminder{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);}
+.notif-icon-system{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);}
+.notif-icon-success{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);}
+
+.notif-title{font-weight:600;font-size:.875rem;}
+.notif-body{font-size:.78rem;color:var(--text-muted);margin-top:.25rem;line-height:1.5;}
+.notif-time{font-size:.7rem;color:var(--text-muted);margin-top:.35rem;white-space:nowrap;}
+
+/* Unread dot */
+.unread-dot{width:8px;height:8px;border-radius:50%;background:var(--red-primary);flex-shrink:0;margin-top:4px;animation:pulse 2s infinite;}
+
+/* Mark all read btn */
+.btn-mark-all{
+  font-size:.78rem;color:var(--red-secondary);text-decoration:none;
+  background:none;border:none;cursor:pointer;padding:0;
+  transition:color .2s;
+}
+.btn-mark-all:hover{color:var(--red-primary);}
+
+/* Empty state */
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--text-muted);}
+.empty-state-icon{font-size:3.5rem;margin-bottom:1rem;opacity:.5;}
+</style>
+{% endblock %}
+
+{% block title %}Notifications — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{% url 'donor:dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:.875rem;">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard
+      </a>
+      <span style="color:var(--border-color);">/</span>
+      <span style="font-size:.875rem;">Notifications</span>
+    </div>
+
+    {% if unread_count > 0 %}
+    <form method="post" action="{% url 'donor:mark_all_read' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-mark-all">
+        <i class="bi bi-check2-all me-1"></i>Mark all as read
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <!-- Summary -->
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <div style="font-weight:700;font-size:1rem;">
+        <i class="bi bi-bell text-red me-2"></i>Notifications
+      </div>
+      {% if unread_count > 0 %}
+      <span class="bl-badge bl-badge-critical">{{ unread_count }} new</span>
+      {% endif %}
+    </div>
+
+    {% if notifications %}
+      {% for notif in notifications %}
+      <a href="{{ notif.action_url|default:'#' }}"
+         class="notif-item {% if not notif.is_read %}unread{% endif %} fade-in">
+
+        <div class="notif-icon-wrap notif-icon-{% if "blood" in notif.notification_type %}request{% elif "emergency" in notif.notification_type %}request{% elif "appointment" in notif.notification_type or "schedule" in notif.notification_type %}reminder{% elif "complet" in notif.notification_type or "accept" in notif.notification_type %}success{% else %}system{% endif %}">
+          {% if notif.notification_type == 'blood_request_created' %}🩸
+          {% elif notif.notification_type == 'appointment_scheduled' %}⏰
+          {% elif notif.notification_type == 'donation_completed' or notif.notification_type == 'donation_request_accepted' %}✅
+          {% elif notif.notification_type == 'emergency_alert' or notif.notification_type == 'emergency_created' %}🚨
+          {% else %}ℹ️{% endif %}
+        </div>
+
+        <div style="flex:1;min-width:0;">
+          <div class="notif-title">{{ notif.title }}</div>
+          <div class="notif-body">{{ notif.message }}</div>
+          <div class="notif-time">
+            <i class="bi bi-clock me-1"></i>{{ notif.created_at|timesince }} ago
+          </div>
+        </div>
+
+        {% if not notif.is_read %}
+        <div class="unread-dot"></div>
+        {% endif %}
+      </a>
+      {% endfor %}
+
+      <!-- Pagination -->
+      {% if notifications.has_other_pages %}
+      <div class="d-flex justify-content-center gap-2 mt-4">
+        {% if notifications.has_previous %}
+        <a href="?page={{ notifications.previous_page_number }}" class="btn-bl-secondary" style="padding:.45rem 1rem;font-size:.8rem;">
+          ← Previous
+        </a>
+        {% endif %}
+        <span style="display:flex;align-items:center;font-size:.8rem;color:var(--text-muted);">
+          Page {{ notifications.number }} of {{ notifications.paginator.num_pages }}
+        </span>
+        {% if notifications.has_next %}
+        <a href="?page={{ notifications.next_page_number }}" class="btn-bl-secondary" style="padding:.45rem 1rem;font-size:.8rem;">
+          Next →
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+    {% else %}
+      <div class="bl-card empty-state fade-in">
+        <div class="empty-state-icon">🔔</div>
+        <div style="font-weight:600;font-size:1rem;margin-bottom:.5rem;">All caught up!</div>
+        <div style="font-size:.82rem;">You have no notifications right now.</div>
+      </div>
+    {% endif %}
+
+  </div>
+  </div>
+</div>
+</div>
+{% endblock %}

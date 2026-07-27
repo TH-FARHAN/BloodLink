@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Donor Dashboard — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.25rem;">
+                Welcome back 👋
+            </div>
+            <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.75rem;margin:0;" class="shimmer-text">
+                {{ user.first_name|default:user.username }}
+            </h1>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.2rem;">
+                Donor ID: <span style="color:var(--red-secondary);font-weight:600;">{{ profile.donor_id }}</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'donor:appointment' %}" class="btn-bl-primary">
+                <i class="bi bi-calendar-plus"></i> Book Appointment
+            </a>
+            <a href="{% url 'donor:passport' %}" class="btn-bl-secondary">
+                <i class="bi bi-person-badge"></i> My Passport
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <!-- Total Donations -->
+        <div class="col-6 col-md-3">
+            <div class="bl-card text-center fade-in">
+                <div style="font-size:2rem;margin-bottom:0.25rem;">🩸</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:2rem;font-weight:700;color:var(--red-primary);">
+                    {{ profile.total_donations }}
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Total Donations
+                </div>
+            </div>
+        </div>
+
+        <!-- Reliability Score -->
+        <div class="col-6 col-md-3">
+            <div class="bl-card text-center fade-in stagger-1">
+                <div style="font-size:2rem;margin-bottom:0.25rem;">⭐</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:2rem;font-weight:700;color:var(--warning);">
+                    {{ profile.reliability_score }}<span style="font-size:1rem;color:var(--text-muted);">/100</span>
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Reliability Score
+                </div>
+                <!-- Score Bar -->
+                <div style="background:rgba(255,255,255,0.05);border-radius:10px;height:4px;margin-top:0.75rem;">
+                    <div style="background:var(--warning);height:4px;border-radius:10px;width:{{ profile.reliability_score }}%;animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Blood Group -->
+        <div class="col-6 col-md-3">
+            <div class="bl-card text-center fade-in stagger-2">
+                <div style="font-size:2rem;margin-bottom:0.25rem;">💉</div>
+                <div style="font-family:'Poppins',sans-serif;font-size:2.5rem;font-weight:800;color:var(--red-primary);">
+                    {{ user.blood_group|default:"—" }}
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">
+                    Blood Group
+                </div>
+            </div>
+        </div>
+
+        <!-- Eligibility -->
+        <div class="col-6 col-md-3">
+            <div class="bl-card text-center fade-in stagger-3">
+                <div style="font-size:2rem;margin-bottom:0.25rem;">
+                    {% if can_donate %}✅{% else %}⏳{% endif %}
+                </div>
+                <div style="font-family:'Poppins',sans-serif;font-size:1.1rem;font-weight:700;
+                    color:{% if can_donate %}var(--success){% else %}var(--warning){% endif %};">
+                    {% if can_donate %}Eligible{% else %}Not Yet{% endif %}
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-top:0.25rem;">
+                    Donation Status
+                </div>
+                {% if profile.next_eligible_date and not can_donate %}
+                <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.5rem;">
+                    Next: {{ profile.next_eligible_date }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <!-- Recent Activity -->
+        <div class="col-lg-7">
+            <div class="bl-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div style="font-weight:700;font-size:1rem;">
+                        <i class="bi bi-clock-history text-red me-2"></i>Recent Activity
+                    </div>
+                    <a href="{% url 'donor:history' %}" style="font-size:0.8rem;color:var(--red-secondary);text-decoration:none;">
+                        View All →
+                    </a>
+                </div>
+
+                {% if recent_donations %}
+                    {% for donation in recent_donations %}
+                    <div style="display:flex;align-items:center;gap:1rem;padding:0.875rem;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);border-radius:var(--radius-md);margin-bottom:0.625rem;">
+                        <div style="width:40px;height:40px;background:rgba(229,57,53,0.1);border:1px solid rgba(229,57,53,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:var(--red-primary);flex-shrink:0;">
+                            {{ donation.blood_group }}
+                        </div>
+                        <div style="flex:1;">
+                            <div style="font-weight:600;font-size:0.875rem;">{{ donation.hospital_name }}</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">{{ donation.donation_date }} · {{ donation.units }} Unit</div>
+                        </div>
+                        <span class="bl-badge {% if donation.status == 'completed' %}bl-badge-good{% elif donation.status == 'scheduled' %}bl-badge-medium{% else %}bl-badge-critical{% endif %}">
+                            {{ donation.get_status_display }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+                        <div style="font-size:3rem;margin-bottom:0.5rem;">🩸</div>
+                        <div style="font-size:0.875rem;">No donations yet.</div>
+                        <div style="font-size:0.8rem;margin-top:0.25rem;">Book your first appointment!</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-5">
+            <div class="d-flex flex-column gap-3">
+
+                <!-- Quick Actions -->
+                <div class="bl-card fade-in">
+                    <div style="font-weight:700;font-size:1rem;margin-bottom:1rem;">
+                        <i class="bi bi-lightning-fill text-red me-2"></i>Quick Actions
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'donor:appointment' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;background:rgba(229,57,53,0.05);border:1px solid rgba(229,57,53,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);transition:all 0.2s;">
+                            <i class="bi bi-calendar-check" style="color:var(--red-primary);font-size:1.1rem;"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">Book Appointment</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                        <a href="{% url 'donor:journey' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);transition:all 0.2s;">
+                            <i class="bi bi-heart-pulse" style="color:#3B82F6;font-size:1.1rem;"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">Track Blood Journey</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                        <a href="{% url 'donor:availability' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);transition:all 0.2s;">
+                            <i class="bi bi-toggle-on" style="color:var(--success);font-size:1.1rem;"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">Set Availability</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                        <a href="{% url 'donor:passport' %}" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;background:rgba(139,92,246,0.05);border:1px solid rgba(139,92,246,0.15);border-radius:var(--radius-md);text-decoration:none;color:var(--text-primary);transition:all 0.2s;">
+                            <i class="bi bi-qr-code" style="color:#8B5CF6;font-size:1.1rem;"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">Donor Passport</span>
+                            <i class="bi bi-chevron-right ms-auto" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Upcoming Appointments -->
+                <div class="bl-card fade-in">
+                    <div style="font-weight:700;font-size:1rem;margin-bottom:1rem;">
+                        <i class="bi bi-calendar-event text-red me-2"></i>Upcoming Appointments
+                    </div>
+                    {% if upcoming_appointments %}
+                        {% for appt in upcoming_appointments %}
+                        <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);border-radius:var(--radius-md);margin-bottom:0.5rem;">
+                            <div style="background:rgba(229,57,53,0.1);border:1px solid rgba(229,57,53,0.2);border-radius:8px;padding:0.4rem 0.6rem;text-align:center;min-width:44px;">
+                                <div style="font-family:'Poppins',sans-serif;font-size:1.1rem;font-weight:700;color:var(--red-primary);line-height:1;">{{ appt.appointment_date|date:"d" }}</div>
+                                <div style="font-size:0.6rem;color:var(--text-muted);text-transform:uppercase;">{{ appt.appointment_date|date:"M" }}</div>
+                            </div>
+                            <div>
+                                <div style="font-size:0.825rem;font-weight:600;">{{ appt.hospital_name }}</div>
+                                <div style="font-size:0.72rem;color:var(--text-muted);">{{ appt.appointment_time }} · {{ appt.district|title }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.8rem;">
+                            No upcoming appointments
+                        </div>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<script>
+// Count-up animation for stat numbers
+document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count) || 0;
+    let current = 0;
+    const step = Math.max(1, Math.ceil(target / 40));
+    const timer = setInterval(() => {
+        current = Math.min(current + step, target);
+        el.textContent = current.toLocaleString();
+        if (current >= target) clearInterval(timer);
+    }, 28);
+});
+</script>
+{% endblock %}

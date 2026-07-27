@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes accentWave{0%{left:-60%}100%{left:160%}}
+.fade-in{animation:fadeInUp .45s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.36)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+
+.unit-row{
+  display:flex;align-items:center;gap:1rem;padding:.875rem;
+  border:1px solid var(--border-color);border-radius:var(--radius-md);
+  margin-bottom:.5rem;background:rgba(255,255,255,.025);transition:all .2s;
+}
+.unit-row:hover{border-color:rgba(229,57,53,.3);background:rgba(229,57,53,.03);}
+.unit-row input[type=checkbox]{accent-color:var(--red-primary);width:18px;height:18px;cursor:pointer;}
+
+.info-row{display:flex;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--border-color);font-size:.82rem;}
+.info-row:last-child{border-bottom:none;}
+.info-label{color:var(--text-muted);}
+
+.btn-fulfill{
+  width:100%;padding:.9rem;border:none;border-radius:var(--radius-md);
+  background:linear-gradient(135deg,#1a7a2e,#22C55E);
+  color:#fff;font-family:'Poppins',sans-serif;font-weight:700;font-size:.95rem;
+  cursor:pointer;transition:all .2s;box-shadow:0 6px 20px rgba(34,197,94,.3);
+  display:flex;align-items:center;justify-content:center;gap:.5rem;
+}
+.btn-fulfill:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(34,197,94,.45);}
+.btn-fulfill:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+.selected-count{font-size:.82rem;color:var(--text-muted);margin-bottom:.5rem;}
+.selected-count strong{color:var(--red-secondary);}
+
+.empty-state{text-align:center;padding:2rem;color:var(--text-muted);font-size:.875rem;}
+</style>
+{% endblock %}
+
+{% block title %}Fulfill Blood Request — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+  <!-- Breadcrumb -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'bloodbank:dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:.875rem;">
+      <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+    <span style="color:var(--border-color);">/</span>
+    <span style="font-size:.875rem;">Fulfill Request</span>
+  </div>
+
+  <!-- Messages -->
+  {% for message in messages %}
+  <div class="bl-alert bl-alert-{{ message.tags }} mb-3">{{ message }}</div>
+  {% endfor %}
+
+  <div class="row g-4">
+
+    <!-- Left: Request Summary -->
+    <div class="col-lg-4">
+      <div class="bl-card fade-in">
+        <div style="font-weight:700;font-size:1rem;margin-bottom:1rem;">
+          <i class="bi bi-hospital text-red me-2"></i>Hospital Request
+        </div>
+
+        <div style="text-align:center;padding:1rem 0;margin-bottom:1rem;border-bottom:1px solid var(--border-color);">
+          <div style="font-family:'Poppins',sans-serif;font-size:2.5rem;font-weight:800;color:var(--red-primary);">
+            {{ blood_request.blood_group }}
+          </div>
+          <div style="font-size:.8rem;color:var(--text-muted);">Blood Group Required</div>
+        </div>
+
+        <div class="info-row">
+          <span class="info-label">Hospital</span>
+          <span style="font-weight:600;font-size:.82rem;">{{ blood_request.hospital.hospital_name }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Units Needed</span>
+          <span style="font-weight:600;font-size:.82rem;color:var(--warning);">{{ blood_request.units_required }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Priority</span>
+          <span class="bl-badge {% if blood_request.priority == 'emergency' %}bl-badge-critical{% elif blood_request.priority == 'urgent' %}bl-badge-medium{% else %}bl-badge-good{% endif %}">
+            {{ blood_request.priority|title }}
+          </span>
+        </div>
+        {% if blood_request.required_by %}
+        <div class="info-row">
+          <span class="info-label">Needed By</span>
+          <span style="font-weight:600;font-size:.82rem;color:var(--red-secondary);">{{ blood_request.required_by|date:"d M Y" }}</span>
+        </div>
+        {% endif %}
+        {% if blood_request.patient_name %}
+        <div class="info-row">
+          <span class="info-label">Patient</span>
+          <span style="font-weight:600;font-size:.82rem;">{{ blood_request.patient_name }}</span>
+        </div>
+        {% endif %}
+        <div class="info-row">
+          <span class="info-label">District</span>
+          <span style="font-weight:600;font-size:.82rem;">{{ blood_request.hospital.get_district_display }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Select Units -->
+    <div class="col-lg-8">
+      <div class="bl-card fade-in s1">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div style="font-weight:700;font-size:1rem;">
+            <i class="bi bi-droplet text-red me-2"></i>Select Available Units
+          </div>
+          <div class="selected-count">
+            Selected: <strong id="sel-count">0</strong> / {{ blood_request.units_required }} required
+          </div>
+        </div>
+
+        {% if available_units %}
+        <form method="post" action="{% url 'bloodbank:fulfill_request' blood_request.pk %}" id="fulfill-form">
+          {% csrf_token %}
+
+          <div id="units-list">
+            {% for unit in available_units %}
+            <label class="unit-row" for="unit-{{ unit.id }}" style="cursor:pointer;">
+              <input type="checkbox" name="unit_ids" value="{{ unit.id }}"
+                     id="unit-{{ unit.id }}" class="unit-checkbox"
+                     onchange="updateCount()">
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:.875rem;">
+                  Unit #{{ unit.unit_id|default:unit.id }}
+                  <span class="bl-badge bl-badge-good ms-2" style="font-size:.68rem;">Available</span>
+                </div>
+                <div style="font-size:.75rem;color:var(--text-muted);margin-top:.2rem;">
+                  Collected: {{ unit.collected_date|date:"d M Y"|default:"—" }}
+                  &nbsp;·&nbsp; Expires: {{ unit.expiry_date|date:"d M Y" }}
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:.72rem;color:var(--text-muted);">Donor</div>
+                <div style="font-size:.82rem;font-weight:600;">{{ unit.donor_name|default:"Anonymous" }}</div>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+
+          <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border-color);">
+            <div id="fulfill-warning" style="display:none;font-size:.8rem;color:var(--warning);margin-bottom:.75rem;">
+              <i class="bi bi-exclamation-triangle me-1"></i>
+              <span id="fulfill-warning-msg"></span>
+            </div>
+            <button type="submit" class="btn-fulfill" id="fulfill-btn" disabled>
+              <i class="bi bi-check-circle-fill"></i>
+              Fulfill Request (0 units selected)
+            </button>
+          </div>
+        </form>
+
+        {% else %}
+        <div class="empty-state">
+          <div style="font-size:3rem;margin-bottom:1rem;">🩸</div>
+          <div style="font-weight:600;margin-bottom:.5rem;">No {{ blood_request.blood_group }} units available</div>
+          <div>Add units to inventory first before fulfilling this request.</div>
+          <a href="{% url 'bloodbank:add_units' %}" class="btn-bl-primary mt-3" style="display:inline-flex;">
+            <i class="bi bi-plus-circle me-1"></i> Add Blood Units
+          </a>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+const required = {{ blood_request.units_required }};
+
+function updateCount() {
+  const checked = document.querySelectorAll('.unit-checkbox:checked').length;
+  document.getElementById('sel-count').textContent = checked;
+
+  const btn     = document.getElementById('fulfill-btn');
+  const warning = document.getElementById('fulfill-warning');
+  const warnMsg = document.getElementById('fulfill-warning-msg');
+
+  if (checked === 0) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Fulfill Request (0 units selected)';
+    warning.style.display = 'none';
+  } else if (checked < required) {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Fulfill with ${checked} unit${checked>1?'s':''} (partial)`;
+    warning.style.display = 'block';
+    warnMsg.textContent = `Only ${checked} of ${required} required units selected. The hospital needs ${required} units.`;
+  } else if (checked > required) {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Fulfill (${checked} units — ${checked-required} extra)`;
+    warning.style.display = 'block';
+    warnMsg.textContent = `You selected ${checked-required} more unit(s) than required.`;
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Fulfill Request (${checked} units)`;
+    warning.style.display = 'none';
+  }
+}
+</script>
+{% endblock %}

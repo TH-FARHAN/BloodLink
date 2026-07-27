@@ -1,0 +1,1094 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Contact Us — BloodLink Keralam{% endblock %}
+
+{% block extra_css %}
+<style>
+
+.form-card::before{
+    content:"";
+    position:absolute;
+    width:400px;
+    height:400px;
+
+    right:-40px;
+    bottom:-20px;
+
+    background:url("{% static 'images/blooddrop.png' %}") no-repeat center;
+    background-size:contain;
+
+    opacity:.40;
+
+    animation:floatDrop 6s ease-in-out infinite;
+
+    pointer-events:none;
+}
+
+@keyframes floatDrop{
+    0%,100%{
+        transform:translateY(0px) rotate(0deg);
+    }
+    50%{
+        transform:translateY(-15px) rotate(5deg);
+    }
+}
+
+/* ── ANIMATIONS ── */
+@keyframes float-up {
+    from { opacity:0; transform:translateY(30px); }
+    to   { opacity:1; transform:translateY(0); }
+}
+@keyframes pulse-ring {
+    0%   { transform:scale(1); opacity:0.8; }
+    100% { transform:scale(2.2); opacity:0; }
+}
+@keyframes shimmer {
+    0%   { background-position:-200% center; }
+    100% { background-position:200% center; }
+}
+@keyframes float {
+    0%,100% { transform:translateY(0); }
+    50%      { transform:translateY(-12px); }
+}
+@keyframes spin {
+    from { transform:rotate(0deg); }
+    to   { transform:rotate(360deg); }
+}
+@keyframes sos-glow {
+    0%,100% { box-shadow:0 0 20px rgba(229,57,53,0.3); }
+    50%      { box-shadow:0 0 50px rgba(229,57,53,0.7); }
+}
+
+.anim-1 { animation:float-up .6s ease forwards .1s; opacity:0; }
+.anim-2 { animation:float-up .6s ease forwards .25s; opacity:0; }
+.anim-3 { animation:float-up .6s ease forwards .4s; opacity:0; }
+.anim-4 { animation:float-up .6s ease forwards .55s; opacity:0; }
+
+.reveal {
+    opacity:0; transform:translateY(24px);
+    transition:all .65s ease;
+}
+.reveal.on { opacity:1; transform:none; }
+
+/* ── HERO ── */
+.contact-hero {
+    position:relative;
+    padding:6rem 0 3rem;
+    overflow:hidden;
+    background:var(--bg-primary);
+}
+.contact-hero::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    background:
+        radial-gradient(ellipse 70% 60% at 80% 30%, rgba(229,57,53,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 70% at 10% 80%, rgba(229,57,53,0.04) 0%, transparent 50%);
+}
+.contact-hero::after {
+    content:'';
+    position:absolute;
+    inset:0;
+    background-image:
+        linear-gradient(rgba(229,57,53,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(229,57,53,0.03) 1px, transparent 1px);
+    background-size:50px 50px;
+    mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent);
+}
+
+/* ── LOTTIE FLOAT ── */
+.lottie-contact {
+    animation:float 4s ease-in-out infinite;
+    filter:drop-shadow(0 10px 30px rgba(229,57,53,0.2));
+}
+
+/* ── HERO TITLE ── */
+.contact-title {
+    font-family:'Poppins',sans-serif;
+    font-size:clamp(2.2rem,4vw,3.2rem);
+    font-weight:800;
+    line-height:1.15;
+    color:#fff;
+}
+.contact-title span {
+    background:linear-gradient(135deg,#E53935 0%,#FF5252 50%,#E53935 100%);
+    background-size:200% auto;
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    background-clip:text;
+    animation:shimmer 3s linear infinite;
+}
+
+/* ── QUICK CONTACT PILLS ── */
+.contact-pill {
+    display:inline-flex;
+    align-items:center;
+    gap:.5rem;
+    padding:.5rem 1.1rem;
+    border-radius:50px;
+    text-decoration:none;
+    font-size:.82rem;
+    font-weight:600;
+    transition:all .25s;
+}
+.contact-pill:hover { transform:translateY(-2px); }
+
+/* ── FORM CARD ── */
+.form-card {
+    background:var(--bg-card);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:22px;
+    overflow:hidden;
+    position:relative;
+}
+.form-card-top {
+    height:4px;
+    background:linear-gradient(90deg,#E53935,#FF5252,#E53935);
+    background-size:200% auto;
+    animation:shimmer 3s linear infinite;
+}
+.form-card-body { padding:2rem; }
+
+/* ── INPUT ICONS ── */
+.input-wrap { position:relative; }
+.input-wrap i {
+    position:absolute;
+    left:12px;
+    top:50%;
+    transform:translateY(-50%);
+    color:var(--text-muted);
+    font-size:.9rem;
+    pointer-events:none;
+}
+.input-wrap input,
+.input-wrap select,
+.input-wrap textarea {
+    padding-left:2.25rem !important;
+}
+.input-wrap.textarea-wrap i { top:14px; transform:none; }
+
+/* line 170 — after .input-wrap.textarea-wrap i rule */
+textarea.bl-input,
+.bl-input textarea {
+    resize: none !important;
+    min-height: 150px !important;
+    line-height: 1.7 !important;
+}
+
+.bl-input {
+    background: rgba(255,255,255,0.04) !important;
+    border: 1px solid rgba(255,255,255,0.09) !important;
+    border-radius: 12px !important;
+    color: #fff !important;
+    font-size: .88rem !important;
+    transition: border-color .25s, box-shadow .25s, background .25s !important;
+    box-shadow: none !important;
+}
+.bl-input::placeholder { color: rgba(255,255,255,0.25) !important; }
+.bl-input:focus {
+    background: rgba(229,57,53,0.06) !important;
+    border-color: rgba(229,57,53,0.55) !important;
+    box-shadow: 0 0 0 3px rgba(229,57,53,0.12) !important;
+    color: #fff !important;
+}
+.bl-input option { background: #1a2a3a; color: #fff; }
+.form-label {
+    font-size: .76rem !important;
+    font-weight: 600 !important;
+    color: rgba(255,255,255,0.5) !important;
+    text-transform: uppercase !important;
+    letter-spacing: .6px !important;
+}
+.input-wrap:focus-within i { color: #E53935 !important; }
+
+/* ── SOS CARD ── */
+.sos-card {
+    background:linear-gradient(135deg,rgba(183,28,28,.18),rgba(229,57,53,.08));
+    border:1.5px solid rgba(229,57,53,.35);
+    border-radius:20px;
+    padding:1.5rem;
+    position:relative;
+    overflow:hidden;
+    animation:sos-glow 3s ease-in-out infinite;
+}
+.sos-card::before {
+    content:'';
+    position:absolute;
+    top:0;left:0;right:0;
+    height:3px;
+    background:var(--red-primary);
+}
+
+/* ── INFO ITEMS ── */
+.info-item {
+    display:flex;
+    align-items:flex-start;
+    gap:1rem;
+    padding:.9rem;
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.06);
+    border-radius:14px;
+    transition:all .25s;
+}
+.info-item:hover {
+    border-color:rgba(229,57,53,.2);
+    background:rgba(229,57,53,.03);
+    transform:translateX(4px);
+}
+.info-icon {
+    width:38px;height:38px;
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;font-size:1rem;
+}
+
+/* ── FAQ ── */
+.faq-item {
+    background:var(--bg-card);
+    border:1px solid rgba(255,255,255,.05);
+    border-radius:14px;
+    padding:1.1rem 1.25rem;
+    cursor:pointer;
+    transition:all .25s;
+}
+.faq-item:hover { border-color:rgba(229,57,53,.2); }
+.faq-item.open { border-color:rgba(229,57,53,.3); }
+.faq-q {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:1rem;
+}
+.faq-q span {
+    font-weight:600;
+    font-size:.88rem;
+    line-height:1.4;
+}
+.faq-chevron {
+    color:var(--red-primary);
+    transition:transform .3s;
+    flex-shrink:0;
+}
+.faq-item.open .faq-chevron { transform:rotate(180deg); }
+.faq-a {
+    display:none;
+    margin-top:.75rem;
+    padding-top:.75rem;
+    border-top:1px solid rgba(255,255,255,.05);
+    font-size:.82rem;
+    color:var(--text-muted);
+    line-height:1.75;
+}
+
+select.bl-input {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23E53935' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 12px center !important;
+    padding-right: 2.2rem !important;
+}
+
+@keyframes popIn {
+    from { transform:scale(0.7); opacity:0; }
+    to   { transform:scale(1);   opacity:1; }
+}
+@keyframes heartbeat {
+    0%,100% { transform:scale(1); }
+    50%      { transform:scale(1.15); }
+}
+
+@keyframes heartbeat {
+    0%,100% { transform:scale(1); }
+    14%      { transform:scale(1.2); }
+    28%      { transform:scale(1); }
+    42%      { transform:scale(1.15); }
+    56%      { transform:scale(1); }
+}
+
+@keyframes hb-beat {
+    0%,100% { transform:scale(1); }
+    14%      { transform:scale(1.25); }
+    28%      { transform:scale(1); }
+    42%      { transform:scale(1.18); }
+    56%      { transform:scale(1); }
+}
+@keyframes hb-ring {
+    0%   { transform:scale(1);   opacity:0.8; }
+    100% { transform:scale(1.6); opacity:0; }
+}
+
+@keyframes shine {
+    0%   { background-position: 200% center; }
+    100% { background-position: -200% center; }
+}
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══════ HERO ══════ -->
+<section style="padding:3rem 0 2rem;position:relative;overflow:hidden;">
+
+    <!-- Background glow -->
+    <div style="position:absolute;top:0;right:0;width:500px;height:500px;
+                background:radial-gradient(circle,rgba(229,57,53,0.06) 0%,transparent 70%);
+                pointer-events:none;"></div>
+
+    <div class="container" style="position:relative;z-index:2;">
+    <div class="row align-items-center g-4">
+
+        <!-- Left: Text -->
+        <div class="col-lg-6">
+            <div style="display:inline-flex;align-items:center;gap:.5rem;
+                        background:rgba(229,57,53,.1);
+                        border:1px solid rgba(229,57,53,.25);
+                        border-radius:50px;padding:.3rem 1rem;
+                        margin-bottom:1.25rem;">
+                <span style="width:7px;height:7px;background:#E53935;
+                             border-radius:50%;position:relative;display:inline-block;">
+                    <span style="position:absolute;inset:-4px;border-radius:50%;
+                                 background:rgba(229,57,53,.35);
+                                 animation:pulse-ring 1.5s infinite;"></span>
+                </span>
+                <span style="font-size:.73rem;font-weight:600;
+                             color:#FF5252;letter-spacing:.5px;">
+                    24×7 Support Available
+                </span>
+            </div>
+
+            <h1 style="font-family:'Poppins',sans-serif;font-weight:900;
+                       font-size:clamp(2.5rem,5vw,3.75rem);
+                       line-height:1.08;color:#fff;margin-bottom:1rem;">
+                We're Here<br>
+to <span style="position:relative;display:inline-block;
+                background:linear-gradient(90deg,#E53935 0%,#FF5252 40%,#fff 50%,#FF5252 60%,#E53935 100%);
+                background-size:200% auto;
+                -webkit-background-clip:text;
+                -webkit-text-fill-color:transparent;
+                background-clip:text;
+                animation:shine 2.5s linear infinite;">Help You.</span>            </h1>
+
+            <p style="color:rgba(255,255,255,.65);font-size:.975rem;
+                      line-height:1.85;max-width:480px;margin:0 0 1.75rem;">
+                Blood emergency, hospital partnership, or just a question —
+                our Keralam-wide team responds instantly, around the clock.
+            </p>
+
+            <!-- Contact Pills -->
+            <div class="d-flex flex-wrap gap-2">
+                <a href="tel:+918848272821"
+                   style="display:inline-flex;align-items:center;gap:.5rem;
+                          background:rgba(34,197,94,.1);
+                          border:1px solid rgba(34,197,94,.25);
+                          color:#22C55E;padding:.55rem 1.1rem;
+                          border-radius:50px;text-decoration:none;
+                          font-size:.85rem;font-weight:600;transition:all .2s;"
+                   onmouseover="this.style.background='rgba(34,197,94,.2)'"
+                   onmouseout="this.style.background='rgba(34,197,94,.1)'">
+                    <i class="bi bi-telephone-fill"></i> +91 8848272821
+                </a>
+                <a href="https://wa.me/918848272821" target="_blank"
+                   style="display:inline-flex;align-items:center;gap:.5rem;
+                          background:rgba(37,211,102,.1);
+                          border:1px solid rgba(37,211,102,.25);
+                          color:#25D366;padding:.55rem 1.1rem;
+                          border-radius:50px;text-decoration:none;
+                          font-size:.85rem;font-weight:600;transition:all .2s;"
+                   onmouseover="this.style.background='rgba(37,211,102,.2)'"
+                   onmouseout="this.style.background='rgba(37,211,102,.1)'">
+                    <i class="bi bi-whatsapp"></i> WhatsApp
+                </a>
+                <a href="mailto:testfidhu@gmail.com"
+                   style="display:inline-flex;align-items:center;gap:.5rem;
+                          background:rgba(59,130,246,.1);
+                          border:1px solid rgba(59,130,246,.25);
+                          color:#3B82F6;padding:.55rem 1.1rem;
+                          border-radius:50px;text-decoration:none;
+                          font-size:.85rem;font-weight:600;transition:all .2s;"
+                   onmouseover="this.style.background='rgba(59,130,246,.2)'"
+                   onmouseout="this.style.background='rgba(59,130,246,.1)'">
+                    <i class="bi bi-envelope-fill"></i> Email Us
+                </a>
+            </div>
+        </div>
+
+        <!-- Right: Lottie + Floating Chips -->
+        <div class="col-lg-6 d-none d-lg-flex justify-content-center">
+            <div style="position:relative;width:400px;height:400px;">
+
+                <!-- Glow bg -->
+                <div style="position:absolute;inset:-40px;
+                            background:radial-gradient(circle,rgba(229,57,53,.1) 0%,transparent 70%);
+                            border-radius:50%;pointer-events:none;"></div>
+
+                <!-- Lottie Animation -->
+                <!-- Heartbeat Circle -->
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+                    <!-- outer pulse rings -->
+                    <div style="position:absolute;width:260px;height:260px;border-radius:50%;
+                                border:2px solid rgba(229,57,53,0.2);
+                                animation:hb-ring 1.8s ease-out infinite;"></div>
+                    <div style="position:absolute;width:260px;height:260px;border-radius:50%;
+                                border:2px solid rgba(229,57,53,0.15);
+                                animation:hb-ring 1.8s ease-out infinite .6s;"></div>
+                    <div style="position:absolute;width:260px;height:260px;border-radius:50%;
+                                border:2px solid rgba(229,57,53,0.1);
+                                animation:hb-ring 1.8s ease-out infinite 1.2s;"></div>
+                    <!-- middle ring -->
+                    <div style="position:absolute;width:200px;height:200px;border-radius:50%;
+                                background:rgba(229,57,53,0.06);
+                                border:1.5px solid rgba(229,57,53,0.25);"></div>
+                    <!-- heart -->
+                    <div style="position:relative;z-index:2;font-size:5rem;
+                                animation:hb-beat 1.2s ease-in-out infinite;
+                                filter:drop-shadow(0 0 30px rgba(229,57,53,0.6));
+                                user-select:none;">🩸</div>
+                    <!-- ECG line -->
+                    <svg style="position:absolute;bottom:80px;width:220px;opacity:0.5;" viewBox="0 0 220 40">
+                        <polyline points="0,20 30,20 45,5 55,35 65,5 75,20 110,20 125,20 140,5 150,35 160,5 170,20 220,20"
+                                  fill="none" stroke="#E53935" stroke-width="2"
+                                  stroke-linecap="round" stroke-linejoin="round">
+                            <animate attributeName="stroke-dasharray" from="0,500" to="500,0" dur="1.8s" repeatCount="indefinite"/>
+                        </polyline>
+                    </svg>
+                </div>
+
+                <!-- Floating Chip — Top Left -->
+                <div style="position:absolute;top:8%;left:-8%;
+                            background:rgba(13,27,46,.95);
+                            border:1px solid rgba(229,57,53,.3);
+                            border-radius:14px;padding:.75rem 1rem;
+                            backdrop-filter:blur(12px);
+                            box-shadow:0 8px 24px rgba(0,0,0,.4);
+                            animation:float-chip 3s ease-in-out infinite;
+                            z-index:3;">
+                    <div style="font-family:'Poppins',sans-serif;
+                        font-size:1.2rem;font-weight:800;
+                        color:#FF5252;line-height:1;
+                        animation:heartbeat 1.2s ease-in-out infinite;">24×7</div>
+                    <div style="font-size:.68rem;color:var(--text-muted);
+                                margin-top:.2rem;">Support</div>
+                </div>
+
+                <!-- Floating Chip — Bottom Right -->
+                <div style="position:absolute;bottom:8%;right:-8%;
+                            background:rgba(13,27,46,.95);
+                            border:1px solid rgba(34,197,94,.3);
+                            border-radius:14px;padding:.75rem 1rem;
+                            backdrop-filter:blur(12px);
+                            box-shadow:0 8px 24px rgba(0,0,0,.4);
+                            animation:float-chip 3s ease-in-out infinite .8s;
+                            z-index:3;">
+                    <div style="font-family:'Poppins',sans-serif;
+                        font-size:1.2rem;font-weight:800;
+                        color:#22C55E;line-height:1;
+                        animation:heartbeat 1.2s ease-in-out infinite .4s;">Instant</div>
+                    <div style="font-size:.68rem;color:var(--text-muted);
+                                margin-top:.2rem;">SOS Alerts</div>
+                </div>
+
+                <!-- Floating Chip — Top Right -->
+                <div style="position:absolute;top:35%;right:-12%;
+                            background:rgba(13,27,46,.95);
+                            border:1px solid rgba(59,130,246,.3);
+                            border-radius:14px;padding:.75rem 1rem;
+                            backdrop-filter:blur(12px);
+                            box-shadow:0 8px 24px rgba(0,0,0,.4);
+                            animation:float-chip 3s ease-in-out infinite 1.5s;
+                            z-index:3;">
+                    <div style="font-family:'Poppins',sans-serif;
+                        font-size:1.2rem;font-weight:800;
+                        color:#3B82F6;line-height:1;
+                        animation:heartbeat 1.2s ease-in-out infinite .8s;">14</div>
+                    <div style="font-size:.68rem;color:var(--text-muted);
+                                margin-top:.2rem;">Districts</div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+    </div>
+</section>
+
+<!-- Add float-chip animation to page -->
+<style>
+@keyframes float-chip {
+    0%,100% { transform: translateY(0px); }
+    50%      { transform: translateY(-10px); }
+}
+@keyframes pulse-ring {
+    0%   { transform: scale(1); opacity: .8; }
+    100% { transform: scale(2.2); opacity: 0; }
+}
+</style>
+
+<!-- DotLottie Player CDN -->
+<script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs"
+        type="module"></script>
+<!-- ══════ MAIN CONTENT ══════ -->
+<section style="padding:2rem 0 4rem;">
+<div class="container">
+<div class="row g-4">
+
+    <!-- LEFT: Contact Form -->
+    <div class="col-lg-7 reveal">
+        <div class="form-card">
+            <div class="form-card-top"></div>
+            <div class="form-card-body">
+                <div style="margin-bottom:1.5rem;">
+                    <div style="font-family:'Poppins',sans-serif;
+                                font-weight:700;font-size:1.2rem;">
+                        Send us a Message
+                    </div>
+                    <div style="font-size:.78rem;color:var(--text-muted);margin-top:.2rem;">
+                        We'll get back to you as soon as we can
+                    </div>
+                </div>
+
+                {% if messages %}
+                {% for message in messages %}
+                {% if message.tags == 'success' %}
+                <div class="success-message" style="background:rgba(34,197,94,.1);
+                            border:1px solid rgba(34,197,94,.3);
+                            border-radius:12px;padding:1rem 1.25rem;
+                            display:flex;align-items:center;gap:.75rem;
+                            margin-bottom:1.25rem;">
+                    <i class="bi bi-check-circle-fill"
+                       style="color:var(--success);font-size:1.2rem;"></i>
+                    <div>
+                        <div style="font-weight:600;font-size:.875rem;
+                                    color:var(--success);">Message Sent!</div>
+                        <div style="font-size:.78rem;color:var(--text-muted);">
+                            {{ message }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+
+                <form method="post" id="contact-form">
+                    {% csrf_token %}
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label">Full Name *</label>
+                            <div class="input-wrap">
+                                <i class="bi bi-person"></i>
+                                <input type="text" name="name"
+                                       class="form-control bl-input"
+                                       placeholder="Your full name" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Email *</label>
+                            <div class="input-wrap">
+                                <i class="bi bi-envelope"></i>
+                                <input type="email" name="email"
+                                       class="form-control bl-input"
+                                       placeholder="your@email.com" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            <div class="input-wrap">
+                                <i class="bi bi-telephone"></i>
+                                <input type="tel" name="phone"
+                                       class="form-control bl-input"
+                                       placeholder="+91 XXXXX XXXXX">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Subject *</label>
+                            <div class="input-wrap">
+                                <i class="bi bi-tag"></i>
+                                <select name="subject"
+                                        class="form-select bl-input" required>
+                                    <option value="">Select Subject</option>
+                                    <option>🚨 Blood Emergency</option>
+                                    <option>💬 General Inquiry</option>
+                                    <option>🏥 Hospital Partnership</option>
+                                    <option>🩸 Blood Bank Registration</option>
+                                    <option>👤 Donor Support</option>
+                                    <option>⚙️ Technical Support</option>
+                                    <option>📋 Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">District</label>
+                            <div class="input-wrap">
+                                <i class="bi bi-geo-alt"></i>
+                                <select name="district"
+                                        class="form-select bl-input">
+                                    <option value="">Select District</option>
+                                    <option>Thiruvananthapuram</option>
+                                    <option>Kollam</option>
+                                    <option>Pathanamthitta</option>
+                                    <option>Alappuzha</option>
+                                    <option>Kottayam</option>
+                                    <option>Idukki</option>
+                                    <option>Ernakulam</option>
+                                    <option>Thrissur</option>
+                                    <option>Palakkad</option>
+                                    <option>Malappuram</option>
+                                    <option>Kozhikode</option>
+                                    <option>Wayanad</option>
+                                    <option>Kannur</option>
+                                    <option>Kasaragod</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Message *</label>
+                            <div class="input-wrap textarea-wrap">
+                                <i class="bi bi-chat-left-text"></i>
+                                <textarea name="message"
+                                          class="form-control bl-input"
+                                          rows="5"
+                                          placeholder="Tell us how we can help..."
+                                          required></textarea>
+                            </div>
+                            <div style="font-size:.7rem;color:var(--text-muted);
+                                        margin-top:.3rem;text-align:right;">
+                                <span id="char-count">0</span> / 500
+                            </div>
+                        </div>
+                        <div class="col-12" style="display:flex;justify-content:center;">
+                            <div class="g-recaptcha" 
+                                 data-sitekey="6LfNH_0sAAAAAJWe8yeRYIBKoQYTXOHoN8HyQpDR"
+                                 data-theme="dark">
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" id="submit-btn"
+                                    class="btn-bl-primary w-100"
+                                    style="justify-content:center;
+                                           padding:.9rem;font-size:.95rem;">
+                                <i class="bi bi-send-fill"></i>
+                                Send Message
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Info Panel -->
+    <div class="col-lg-5">
+    <div class="d-flex flex-column gap-3">
+
+        <!-- SOS Card -->
+        <div class="sos-card reveal">
+            <div style="display:flex;align-items:center;
+                        gap:.75rem;margin-bottom:.875rem;">
+                <div style="width:44px;height:44px;
+                            background:rgba(229,57,53,.2);
+                            border-radius:50%;
+                            display:flex;align-items:center;
+                            justify-content:center;font-size:1.3rem;
+                            position:relative;">
+                    🚨
+                    <span style="position:absolute;inset:-5px;
+                                 border-radius:50%;
+                                 border:2px solid rgba(229,57,53,.4);
+                                 animation:pulse-ring 1.5s infinite;"></span>
+                </div>
+                <div>
+                    <div style="font-weight:700;font-size:.95rem;
+                                color:var(--red-secondary);">
+                        Blood Emergency?
+                    </div>
+                    <div style="font-size:.72rem;color:var(--text-muted);">
+                        Every second counts
+                    </div>
+                </div>
+            </div>
+            <div style="font-family:'Poppins',sans-serif;
+                        font-size:1.6rem;font-weight:800;
+                        color:var(--red-primary);margin-bottom:.25rem;">
+                <i class="bi bi-telephone-fill me-1"></i>
+                +91 8848272821
+            </div>
+            <div style="font-size:.72rem;color:var(--text-muted);
+                        margin-bottom:1rem;">
+                Available 24×7 · Free · Instant Response
+            </div>
+            <div class="d-flex gap-2">
+                <a href="tel:+918848272821" class="btn-bl-primary"
+                   style="flex:1;justify-content:center;padding:.6rem;">
+                    <i class="bi bi-telephone-fill"></i> Call Now
+                </a>
+                <a href="{% url 'emergency:sos' %}"
+                   style="flex:1;display:flex;align-items:center;
+                          justify-content:center;gap:.4rem;
+                          padding:.6rem;border-radius:var(--radius-md);
+                          background:rgba(229,57,53,.1);
+                          border:1px solid rgba(229,57,53,.3);
+                          color:var(--red-secondary);
+                          text-decoration:none;
+                          font-size:.82rem;font-weight:600;">
+                    <i class="bi bi-exclamation-triangle-fill"></i> SOS
+                </a>
+            </div>
+        </div>
+
+        <!-- Contact Info -->
+        <div style="background:var(--bg-card);
+                    border:1px solid rgba(255,255,255,.06);
+                    border-radius:20px;padding:1.5rem;"
+             class="reveal">
+            <div style="font-family:'Poppins',sans-serif;font-weight:700;
+                        font-size:.95rem;margin-bottom:1.25rem;">
+                <i class="bi bi-info-circle me-2"
+                   style="color:var(--red-primary);"></i>
+                Contact Information
+            </div>
+            <div class="d-flex flex-column gap-2">
+                <div class="info-item">
+                    <div class="info-icon"
+                         style="background:rgba(229,57,53,.1);">
+                        <i class="bi bi-geo-alt-fill"
+                           style="color:var(--red-primary);"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:.82rem;">
+                            Based In
+                        </div>
+                        <div style="font-size:.75rem;
+                                    color:var(--text-muted);margin-top:.15rem;">
+                            Kozhikode, Keralam, India
+                        </div>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon"
+                         style="background:rgba(59,130,246,.1);">
+                        <i class="bi bi-envelope-fill"
+                           style="color:var(--info);"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:.82rem;">
+                            Email
+                        </div>
+                        <a href="mailto:testfidhu@gmail.com"
+                           style="font-size:.75rem;color:var(--text-muted);
+                                  text-decoration:none;">
+                            testfidhu@gmail.com
+                        </a>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon"
+                         style="background:rgba(37,211,102,.1);">
+                        <i class="bi bi-whatsapp"
+                           style="color:#25D366;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:.82rem;">
+                            WhatsApp
+                        </div>
+                        <a href="https://wa.me/918848272821"
+                           target="_blank"
+                           style="font-size:.75rem;color:var(--text-muted);
+                                  text-decoration:none;">
+                            +91 8848272821
+                        </a>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon"
+                         style="background:rgba(10,102,194,.1);">
+                        <i class="bi bi-linkedin"
+                           style="color:#0A66C2;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:.82rem;">
+                            LinkedIn
+                        </div>
+                        <a href="https://www.linkedin.com/in/muhammedfarhan-t-h/"
+                           target="_blank"
+                           style="font-size:.75rem;color:var(--text-muted);
+                                  text-decoration:none;">
+                            muhammedfarhan-t-h
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div style="background:var(--bg-card);
+                    border:1px solid rgba(255,255,255,.06);
+                    border-radius:20px;padding:.875rem;"
+             class="reveal">
+            <div style="font-weight:700;font-size:.85rem;
+                        margin-bottom:.75rem;
+                        display:flex;justify-content:space-between;
+                        align-items:center;">
+                <span>
+                    <i class="bi bi-map me-1"
+                       style="color:var(--red-primary);"></i>
+                    Kozhikode, Keralam
+                </span>
+                <a href="https://www.google.com/maps?q=Kozhikode,Kerala"
+                   target="_blank"
+                   style="font-size:.72rem;color:var(--red-secondary);
+                          text-decoration:none;">
+                    Open Maps →
+                </a>
+            </div>
+            <div id="contact-map"
+                 style="height:180px;border-radius:12px;
+                        overflow:hidden;">
+                <iframe
+                    src="https://www.google.com/maps?q=Kozhikode,Kerala&output=embed"
+                    width="100%" height="100%" style="border:0;filter:grayscale(0.15) contrast(1.1);"
+                    allowfullscreen="" loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade">
+                </iframe>
+            </div>
+        </div>
+
+    </div>
+    </div>
+
+</div>
+</div>
+</section>
+
+<!-- ══════ FAQ ══════ -->
+<section style="padding:3rem 0 4rem;
+                background:rgba(255,255,255,.01);
+                border-top:1px solid rgba(255,255,255,.04);">
+<div class="container">
+    <div class="text-center mb-4 reveal">
+        <div style="display:inline-flex;align-items:center;gap:.4rem;
+                    background:rgba(229,57,53,.08);
+                    border:1px solid rgba(229,57,53,.2);
+                    color:#FF5252;padding:.28rem .875rem;
+                    border-radius:50px;font-size:.72rem;
+                    font-weight:700;text-transform:uppercase;
+                    letter-spacing:.08em;margin-bottom:.875rem;">
+            <i class="bi bi-question-circle"></i> FAQ
+        </div>
+        <h2 style="font-family:'Poppins',sans-serif;font-weight:700;
+                   font-size:1.75rem;color:#fff;">
+            Frequently Asked <span style="color:#FF5252;">Questions</span>
+        </h2>
+    </div>
+    <div class="row justify-content-center">
+    <div class="col-lg-8">
+    <div class="d-flex flex-column gap-2">
+
+        <div class="faq-item reveal" onclick="toggleFAQ(this)">
+            <div class="faq-q">
+                <span>How do I donate blood through BloodLink?</span>
+                <i class="bi bi-chevron-down faq-chevron"></i>
+            </div>
+            <div class="faq-a">
+                Register as a donor, complete your profile with blood group
+                and district. Book an appointment at your nearest hospital
+                or blood camp. Our system automatically matches you with
+                patients in need.
+            </div>
+        </div>
+
+        <div class="faq-item reveal" onclick="toggleFAQ(this)">
+            <div class="faq-q">
+                <span>How does the Blood SOS emergency system work?</span>
+                <i class="bi bi-chevron-down faq-chevron"></i>
+            </div>
+            <div class="faq-a">
+                Click Blood SOS, fill in the required blood group and hospital.
+                BloodLink instantly notifies all eligible donors in your
+                district, and you'll be updated as donors respond.
+            </div>
+        </div>
+
+        <div class="faq-item reveal" onclick="toggleFAQ(this)">
+            <div class="faq-q">
+                <span>Is BloodLink free to use?</span>
+                <i class="bi bi-chevron-down faq-chevron"></i>
+            </div>
+            <div class="faq-a">
+                Yes, 100% free for donors, hospitals and blood banks across
+                Keralam. Our mission is saving lives — not generating profit.
+            </div>
+        </div>
+
+        <div class="faq-item reveal" onclick="toggleFAQ(this)">
+            <div class="faq-q">
+                <span>How can my hospital join BloodLink?</span>
+                <i class="bi bi-chevron-down faq-chevron"></i>
+            </div>
+            <div class="faq-a">
+                Click Register Hospital from the Hospitals page. Fill in your
+                hospital details and registration number. Our admin team will
+                review and verify your registration.
+            </div>
+        </div>
+
+        <div class="faq-item reveal" onclick="toggleFAQ(this)">
+            <div class="faq-q">
+                <span>Which blood groups are most urgently needed?</span>
+                <i class="bi bi-chevron-down faq-chevron"></i>
+            </div>
+            <div class="faq-a">
+                O- is the universal donor and always in critical need. AB-
+                and B- are also frequently short across Keralam. Our demand
+                forecast alerts you when specific groups are low.
+            </div>
+        </div>
+
+    </div>
+    </div>
+    </div>
+</div>
+</section>
+
+<!-- Captcha Warning Popup -->
+<div id="captcha-popup" style="
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.7);
+    backdrop-filter:blur(6px);
+    z-index:9999;
+    align-items:center;
+    justify-content:center;">
+    <div style="
+        background:var(--bg-card);
+        border:1px solid rgba(229,57,53,0.3);
+        border-radius:24px;
+        padding:2.5rem 2rem;
+        text-align:center;
+        max-width:320px;
+        width:90%;
+        animation:popIn .4s cubic-bezier(.175,.885,.32,1.275);
+        position:relative;">
+        <!-- pulse rings -->
+        <div style="position:relative;width:80px;height:80px;margin:0 auto 1.25rem;">
+            <div style="position:absolute;inset:-8px;border-radius:50%;
+                        border:2px solid rgba(229,57,53,0.3);
+                        animation:pulse-ring 1.5s infinite;"></div>
+            <div style="position:absolute;inset:-16px;border-radius:50%;
+                        border:2px solid rgba(229,57,53,0.15);
+                        animation:pulse-ring 1.5s infinite .4s;"></div>
+            <div style="width:80px;height:80px;border-radius:50%;
+                        background:linear-gradient(135deg,rgba(229,57,53,0.2),rgba(183,28,28,0.3));
+                        border:2px solid rgba(229,57,53,0.4);
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:2.2rem;animation:heartbeat 1.2s ease-in-out infinite;">
+                🩸
+            </div>
+        </div>
+        <div style="font-family:'Poppins',sans-serif;font-weight:700;
+                    font-size:1.1rem;color:#fff;margin-bottom:.5rem;">
+            Wait a second!
+        </div>
+        <div style="font-size:.83rem;color:var(--text-muted);line-height:1.6;margin-bottom:1.5rem;">
+            Please confirm you're human by completing the <span style="color:#E53935;font-weight:600;">reCAPTCHA</span> before sending your message.
+        </div>
+        <button onclick="closeCaptchaPopup()" style="
+            background:linear-gradient(135deg,#c62828,#E53935);
+            border:none;border-radius:12px;
+            color:#fff;font-weight:700;font-size:.88rem;
+            padding:.7rem 2rem;cursor:pointer;
+            box-shadow:0 4px 20px rgba(229,57,53,0.35);
+            transition:all .25s;"
+            onmouseover="this.style.transform='translateY(-2px)'"
+            onmouseout="this.style.transform=''">
+            Got it, I'll verify ✓
+        </button>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- DotLottie CDN -->
+<script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs"
+        type="module"></script>
+
+<script>
+// ── Char Counter ──
+const ta = document.querySelector('textarea[name="message"]');
+const cc = document.getElementById('char-count');
+if (ta && cc) {
+    ta.addEventListener('input', () => {
+        cc.textContent = ta.value.length;
+        cc.style.color = ta.value.length > 450
+            ? 'var(--warning)' : 'var(--text-muted)';
+    });
+}
+
+// ── Submit Animation ──
+const frm = document.getElementById('contact-form');
+const btn = document.getElementById('submit-btn');
+if (frm && btn) {
+    frm.addEventListener('submit', function(e) {
+        const captcha = grecaptcha.getResponse();
+        if (!captcha) {
+            e.preventDefault();
+            const popup = document.getElementById('captcha-popup');
+            popup.style.display = 'flex';
+            return;
+        }
+        btn.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2"></span>Sending...';
+        btn.disabled = true;
+    });
+}
+
+// ── FAQ Toggle ──
+function toggleFAQ(el) {
+    const a = el.querySelector('.faq-a');
+    const isOpen = el.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(i => {
+        i.classList.remove('open');
+        i.querySelector('.faq-a').style.display = 'none';
+    });
+    if (!isOpen) {
+        el.classList.add('open');
+        a.style.display = 'block';
+    }
+}
+
+// ── Scroll Reveal ──
+const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); });
+}, { threshold:0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+// Auto-hide success message after 5 seconds
+setTimeout(function() {
+    const msg = document.querySelector('.success-message');
+    if (msg) {
+        msg.style.transition = 'opacity 0.5s ease';
+        msg.style.opacity = '0';
+        setTimeout(() => msg.remove(), 500);
+    }
+}, 5000);
+function closeCaptchaPopup() {
+    const popup = document.getElementById('captcha-popup');
+    popup.style.opacity = '0';
+    popup.style.transition = 'opacity 0.3s ease';
+    setTimeout(() => {
+        popup.style.display = 'none';
+        popup.style.opacity = '1';
+    }, 300);
+}
+</script>
+{% endblock %}

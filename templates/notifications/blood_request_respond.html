@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Respond to Blood Request — BloodLink{% endblock %}
+{% block content %}
+<div class="container" style="max-width:560px;margin:40px auto;padding:0 16px;">
+  <div style="background:#fff;border-radius:16px;padding:28px;box-shadow:0 4px 16px rgba(0,0,0,.08);
+    border:1px solid #e2e8f0;">
+    <h2 style="font-size:20px;font-weight:700;color:#1a202c;margin-bottom:6px;">
+      🩸 Blood Request — {{ blood_request.blood_group }}
+    </h2>
+    <div style="color:#718096;font-size:14px;margin-bottom:18px;">
+      From <strong>{{ blood_request.hospital.hospital_name }}</strong> ·
+      {{ blood_request.get_priority_display }} priority ·
+      {{ blood_request.units_required }} units needed
+    </div>
+
+    {% if blood_request.reason %}
+    <div style="background:#ebf4ff;border-radius:8px;padding:12px 16px;margin-bottom:18px;
+      font-size:14px;color:#2b6cb0;">
+      <strong>Reason:</strong> {{ blood_request.reason }}
+    </div>
+    {% endif %}
+
+    {% if existing %}
+    <div style="background:#c6f6d5;border-radius:8px;padding:12px 16px;margin-bottom:18px;
+      font-size:14px;color:#22543d;">
+      ✅ You already responded: <strong>{{ existing.get_response_display }}</strong>.
+      You can update your response below.
+    </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:grid;gap:10px;margin-bottom:18px;">
+        {% for val, label in blood_request_respond_choices %}
+        {% endfor %}
+        <label style="display:flex;align-items:center;gap:10px;padding:14px 16px;
+          border:2px solid #e2e8f0;border-radius:10px;cursor:pointer;" id="opt-accepted">
+          <input type="radio" name="response" value="accepted" required
+            {% if existing.response == 'accepted' %}checked{% endif %}
+            onchange="highlight('accepted')">
+          <span style="font-weight:600;color:#22543d;">✅ Accept — I can donate</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:14px 16px;
+          border:2px solid #e2e8f0;border-radius:10px;cursor:pointer;" id="opt-rejected">
+          <input type="radio" name="response" value="rejected"
+            {% if existing.response == 'rejected' %}checked{% endif %}
+            onchange="highlight('rejected')">
+          <span style="font-weight:600;color:#742a2a;">❌ Decline</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:14px 16px;
+          border:2px solid #e2e8f0;border-radius:10px;cursor:pointer;" id="opt-not_available">
+          <input type="radio" name="response" value="not_available"
+            {% if existing.response == 'not_available' %}checked{% endif %}
+            onchange="highlight('not_available')">
+          <span style="font-weight:600;color:#744210;">⏸ Not available right now</span>
+        </label>
+      </div>
+      <textarea name="note" placeholder="Add a note (optional)…"
+        style="width:100%;height:80px;padding:10px;border:1px solid #e2e8f0;border-radius:8px;
+        font-size:14px;resize:none;box-sizing:border-box;margin-bottom:16px;">{{ existing.note|default:'' }}</textarea>
+      <button type="submit"
+        style="width:100%;padding:12px;background:#667eea;color:#fff;font-size:15px;
+        font-weight:700;border:none;border-radius:10px;cursor:pointer;">
+        Submit Response
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+function highlight(val) {
+  ['accepted','rejected','not_available'].forEach(v => {
+    const el = document.getElementById('opt-' + v);
+    el.style.border = v === val ? '2px solid #667eea' : '2px solid #e2e8f0';
+    el.style.background = v === val ? '#ebf4ff' : '#fff';
+  });
+}
+// Highlight pre-selected
+document.querySelectorAll('input[name=response]').forEach(r => {
+  if(r.checked) highlight(r.value);
+});
+</script>
+{% endblock %}

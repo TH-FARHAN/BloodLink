@@ -1,0 +1,931 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Facilities — BloodLink Kerala{% endblock %}
+
+{% block extra_css %}
+<style>
+@keyframes float-up  { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+@keyframes pulse-ring{ 0%{transform:scale(1);opacity:.8} 100%{transform:scale(2.2);opacity:0} }
+@keyframes floatBob  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes fade-card { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+@keyframes count-up  { from{opacity:0;transform:scale(.8)} to{opacity:1;transform:scale(1)} }
+@keyframes bannerIn  { from{opacity:0;transform:translate(-50%,-20px)} to{opacity:1;transform:translate(-50%,0)} }
+@keyframes bannerOut { from{opacity:1;transform:translate(-50%,0)} to{opacity:0;transform:translate(-50%,-20px)} }
+@keyframes toastIn   { from{opacity:0;transform:translate(-50%,16px)} to{opacity:1;transform:translate(-50%,0)} }
+
+.anim-1{animation:float-up .65s cubic-bezier(.22,1,.36,1) forwards .05s;opacity:0}
+.anim-2{animation:float-up .65s cubic-bezier(.22,1,.36,1) forwards .18s;opacity:0}
+.anim-3{animation:float-up .65s cubic-bezier(.22,1,.36,1) forwards .30s;opacity:0}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .55s ease,transform .55s ease}
+.reveal.on{opacity:1;transform:none}
+
+/* ── OFFLINE BANNER ── */
+#offline-banner{display:none;position:fixed;top:1.2rem;left:50%;transform:translateX(-50%);z-index:9999;min-width:320px;max-width:94vw;pointer-events:none}
+#offline-banner.show{display:block;animation:bannerIn .4s cubic-bezier(.22,1,.36,1) forwards}
+#offline-banner.hide{animation:bannerOut .33s ease forwards}
+.ob-inner{background:linear-gradient(135deg,rgba(13,17,30,.97),rgba(22,32,52,.98));border:1px solid rgba(239,68,68,.38);border-radius:20px;padding:1.1rem 1.3rem;box-shadow:0 24px 64px rgba(0,0,0,.65),0 0 0 1px rgba(239,68,68,.07);backdrop-filter:blur(14px);display:flex;gap:.9rem;align-items:flex-start;pointer-events:all}
+.ob-icon{width:46px;height:46px;flex-shrink:0;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.28);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.35rem}
+.ob-body{flex:1;min-width:0}
+.ob-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:.92rem;color:#EF4444;margin-bottom:.2rem}
+.ob-msg{font-size:.75rem;color:var(--text-muted);line-height:1.55;margin-bottom:.5rem}
+.ob-note{display:inline-flex;align-items:center;gap:.3rem;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:.22rem .65rem;font-size:.68rem;font-weight:700;color:#EF4444}
+.ob-drain{height:3px;background:rgba(255,255,255,.07);border-radius:10px;margin-top:.75rem;overflow:hidden}
+.ob-drain-fill{height:100%;background:linear-gradient(90deg,#EF4444,#FF5252);border-radius:10px}
+
+/* ── LOGIN NUDGE TOAST — shown when guest clicks a button ── */
+#bl-nudge {
+  position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);
+  z-index:9998;
+  background:linear-gradient(135deg,rgba(8,14,26,.97),rgba(15,24,44,.98));
+  border:1px solid rgba(229,57,53,.38);border-radius:18px;
+  padding:1rem 1.4rem;
+  box-shadow:0 24px 64px rgba(0,0,0,.6),0 0 0 1px rgba(229,57,53,.08);
+  backdrop-filter:blur(16px);
+  display:none;align-items:center;gap:1rem;
+  min-width:320px;max-width:92vw;
+}
+#bl-nudge.show{display:flex;animation:toastIn .35s cubic-bezier(.22,1,.36,1) forwards}
+.nudge-icon{width:42px;height:42px;flex-shrink:0;background:rgba(229,57,53,.12);border:1px solid rgba(229,57,53,.28);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.nudge-body{flex:1;min-width:0}
+.nudge-title{font-weight:700;font-size:.88rem;color:#fff;margin-bottom:.18rem}
+.nudge-sub{font-size:.72rem;color:rgba(255,255,255,.45);line-height:1.5}
+.nudge-actions{display:flex;gap:.5rem;flex-shrink:0}
+.nudge-btn-login{background:linear-gradient(135deg,#C1121F,#FF4655);border:none;border-radius:10px;color:#fff;font-size:.78rem;font-weight:700;padding:.45rem .9rem;cursor:pointer;white-space:nowrap;text-decoration:none;display:flex;align-items:center;gap:.3rem;transition:transform .2s,box-shadow .2s}
+.nudge-btn-login:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(193,18,31,.5);color:#fff}
+.nudge-btn-dismiss{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:rgba(255,255,255,.4);font-size:.78rem;padding:.45rem .75rem;cursor:pointer;white-space:nowrap;transition:background .2s}
+.nudge-btn-dismiss:hover{background:rgba(255,255,255,.1);color:rgba(255,255,255,.7)}
+
+/* ── ACTION TOAST (success, after login) ── */
+#bl-toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);z-index:9997;background:rgba(15,20,35,.96);border:1px solid rgba(34,197,94,.35);border-radius:16px;padding:.85rem 1.4rem;font-size:.83rem;font-weight:600;color:#22C55E;box-shadow:0 16px 48px rgba(0,0,0,.5);backdrop-filter:blur(12px);display:none;align-items:center;gap:.5rem;white-space:nowrap}
+#bl-toast.show{display:flex;animation:toastIn .35s ease forwards}
+
+/* ── HERO ── */
+.fac-hero{background:linear-gradient(135deg,rgba(229,57,53,.13) 0%,rgba(19,34,56,.98) 45%,rgba(8,17,32,1) 100%);border:1px solid rgba(229,57,53,.22);border-radius:24px;padding:2.25rem 2rem;margin-bottom:1.75rem;position:relative;overflow:hidden}
+.fac-hero::before{content:'';position:absolute;top:-80px;right:-80px;width:260px;height:260px;background:radial-gradient(circle,rgba(229,57,53,.16) 0%,transparent 70%);border-radius:50%}
+.fac-hero::after{content:'';position:absolute;bottom:-50px;left:-50px;width:200px;height:200px;background:radial-gradient(circle,rgba(59,130,246,.06) 0%,transparent 70%);border-radius:50%}
+.hero-inner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
+.hero-lottie-wrap{position:relative;flex-shrink:0}
+.hero-lottie-wrap .pulse-dot{position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(229,57,53,.3);animation:pulse-ring 2s ease-out infinite}
+.hero-lottie-wrap .pulse-dot:nth-child(2){animation-delay:.7s}
+.hero-stat-strip{display:flex;gap:1.25rem;margin-top:1rem;flex-wrap:wrap}
+.hero-stat{display:flex;flex-direction:column;gap:.1rem}
+.hero-stat-num{font-family:'Poppins',sans-serif;font-size:1.6rem;font-weight:800;line-height:1;background:linear-gradient(135deg,#fff 30%,#FF5252);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:count-up .5s ease forwards}
+.hero-stat-lbl{font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em}
+.hero-divider{width:1px;height:36px;background:rgba(255,255,255,.1);align-self:center}
+
+/* ── TABS ── */
+.tab-bar{display:flex;gap:.5rem;background:var(--bg-card);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:.5rem;margin-bottom:1.75rem;width:fit-content}
+.tab-btn{padding:.55rem 1.4rem;border-radius:12px;font-size:.85rem;font-weight:600;border:none;cursor:pointer;transition:all .25s;display:flex;align-items:center;gap:.4rem;background:transparent;color:var(--text-muted)}
+.tab-btn:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tab-btn.active{background:var(--red-primary);color:#fff;box-shadow:0 4px 16px rgba(229,57,53,.3)}
+.tab-btn .tab-count{background:rgba(255,255,255,.2);font-size:.65rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;min-width:20px;text-align:center}
+
+/* ── STAT CARDS ── */
+.stat-card-f{background:var(--bg-card);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:1.25rem;text-align:center;transition:transform .3s,box-shadow .3s;position:relative;overflow:hidden}
+.stat-card-f::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 18px 18px;transform:scaleX(0);transition:transform .3s}
+.stat-card-f:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.stat-card-f:hover::after{transform:scaleX(1)}
+.stat-card-f.red::after{background:var(--red-primary)}.stat-card-f.blue::after{background:var(--info)}.stat-card-f.green::after{background:var(--success)}
+.stat-num-f{font-family:'Poppins',sans-serif;font-size:2rem;font-weight:800;line-height:1;margin-bottom:.3rem;animation:count-up .5s ease forwards}
+.stat-lbl-f{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+
+/* ── FILTER BAR ── */
+.filter-bar{background:var(--bg-card);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:1.1rem 1.4rem;margin-bottom:1.75rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end}
+.filter-group{display:flex;flex-direction:column;gap:.35rem}
+.filter-group label{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);font-weight:600}
+.filter-bar .bl-input{min-width:160px;height:40px;font-size:.82rem;padding:0 .85rem}
+.filter-actions{margin-left:auto;display:flex;gap:.6rem;align-items:flex-end}
+.filter-actions .btn-bl-secondary,.filter-actions .btn-bl-primary{height:40px;padding:0 1.1rem;font-size:.8rem;white-space:nowrap}
+
+/* ── LOADING ── */
+.loading-wrap{text-align:center;padding:3rem 2rem}
+.loading-bar-track{width:240px;height:3px;background:rgba(255,255,255,.06);border-radius:10px;margin:1.25rem auto 0;overflow:hidden}
+.loading-bar-fill{height:100%;background:linear-gradient(90deg,var(--red-primary),#FF5252);border-radius:10px;transition:width .3s ease}
+
+/* ── FACILITY CARDS ── */
+.fac-card{background:var(--bg-card);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:1.25rem;height:100%;position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s,border-color .3s;animation:fade-card .45s ease forwards;opacity:0;display:flex;flex-direction:column}
+.fac-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 18px 18px;transform:scaleX(0);transition:transform .35s}
+.fac-card:hover{transform:translateY(-5px);box-shadow:0 20px 48px rgba(0,0,0,.3);border-color:rgba(229,57,53,.22)}
+.fac-card:hover::after{transform:scaleX(1)}
+.fac-card.c-hospital::after{background:var(--red-primary)}.fac-card.c-clinic::after{background:var(--info)}.fac-card.c-bloodbank::after{background:#FF5252}.fac-card.c-db::after{background:var(--success)}
+.fac-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.5rem;transition:transform .3s}
+.fac-card:hover .fac-icon{transform:scale(1.08) rotate(-4deg)}
+.icon-red{background:rgba(229,57,53,.12);border:1px solid rgba(229,57,53,.2)}.icon-blue{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.2)}.icon-pink{background:rgba(255,82,82,.12);border:1px solid rgba(255,82,82,.2)}
+.fac-name{font-weight:700;font-size:.9rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fac-meta{display:flex;flex-direction:column;gap:.38rem;margin:.9rem 0 1rem;flex:1}
+.fac-meta-row{display:flex;align-items:flex-start;gap:.5rem;font-size:.76rem;color:var(--text-muted);line-height:1.4}
+.fac-meta-row i{color:var(--red-primary);flex-shrink:0;margin-top:1px;font-size:.8rem}
+.fac-meta-row.blue-row i{color:var(--info)}.fac-meta-row.green-row i{color:var(--success)}
+.src-badge{position:absolute;top:.75rem;right:.75rem;font-size:.62rem;font-weight:700;padding:.18rem .55rem;border-radius:8px;letter-spacing:.03em}
+.src-badge.live{background:rgba(59,130,246,.13);border:1px solid rgba(59,130,246,.28);color:#3B82F6}.src-badge.registered{background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.28);color:#22C55E}
+.kind-badge{display:inline-flex;align-items:center;gap:.25rem;font-size:.68rem;font-weight:700;padding:.18rem .6rem;border-radius:8px;margin-top:.2rem}
+.kind-hospital{background:rgba(229,57,53,.12);border:1px solid rgba(229,57,53,.25);color:#FF5252}.kind-clinic{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.25);color:#3B82F6}.kind-bloodbank{background:rgba(255,82,82,.12);border:1px solid rgba(255,82,82,.25);color:#FF5252}.kind-govt{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.25);color:#3B82F6}.kind-private{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.25);color:#22C55E}
+
+/* ── ACTION BUTTONS ── */
+.fac-actions{display:flex;gap:.5rem;margin-top:auto}
+.btn-sm{flex:1;padding:.52rem .5rem;font-size:.76rem;border-radius:10px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:.3rem;transition:all .25s;text-decoration:none;border:none;cursor:pointer;position:relative;overflow:hidden}
+.btn-call{background:rgba(229,57,53,.15);border:1px solid rgba(229,57,53,.25);color:#FF5252}
+.btn-call:hover{background:var(--red-primary);color:#fff;transform:translateY(-1px);box-shadow:0 6px 16px rgba(229,57,53,.35)}
+.btn-dir{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.22);color:#3B82F6}
+.btn-dir:hover{background:#3B82F6;color:#fff;transform:translateY(-1px);box-shadow:0 6px 16px rgba(59,130,246,.35)}
+.btn-web{width:38px;flex:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text-muted)}
+.btn-web:hover{background:rgba(255,255,255,.12);color:#fff;transform:translateY(-1px)}
+
+/* Guest lock overlay on button */
+.btn-guest-lock::after{
+  content:'🔒';
+  position:absolute;top:2px;right:4px;
+  font-size:.5rem;line-height:1;
+  opacity:.55;
+}
+
+/* ── RESULTS / STATES ── */
+.results-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem}
+.results-pill{background:rgba(229,57,53,.1);border:1px solid rgba(229,57,53,.2);color:#FF5252;font-size:.72rem;font-weight:700;padding:.3rem .8rem;border-radius:999px}
+.sort-row{display:flex;gap:.5rem;align-items:center;font-size:.75rem;color:var(--text-muted)}
+.sort-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text-muted);font-size:.72rem;padding:.25rem .7rem;border-radius:8px;cursor:pointer;transition:all .2s}
+.sort-btn:hover,.sort-btn.active{background:rgba(229,57,53,.12);border-color:rgba(229,57,53,.25);color:#FF5252}
+.state-box{text-align:center;padding:5rem 2rem}
+.state-icon{font-size:3.5rem;margin-bottom:1rem;animation:floatBob 3s ease-in-out infinite;display:block}
+.state-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:1.2rem;margin-bottom:.4rem}
+.state-sub{font-size:.83rem;color:var(--text-muted);margin-bottom:1.25rem}
+
+/* ── DISTRICT PICKER MODAL (mandatory before any live fetch) ── */
+#district-picker-overlay{
+  position:fixed;inset:0;z-index:10000;
+  background:rgba(5,9,18,.82);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;padding:1.5rem;
+}
+#district-picker-overlay.show{display:flex;animation:fade-card .3s ease forwards}
+.dp-card{
+  background:linear-gradient(160deg,rgba(15,22,38,.98),rgba(9,14,26,.99));
+  border:1px solid rgba(229,57,53,.28);border-radius:22px;
+  padding:2rem 1.85rem;max-width:420px;width:100%;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(229,57,53,.06);
+  text-align:center;
+}
+.dp-icon{font-size:2.4rem;margin-bottom:.75rem}
+.dp-title{font-family:'Poppins',sans-serif;font-weight:800;font-size:1.15rem;margin-bottom:.4rem}
+.dp-sub{font-size:.82rem;color:var(--text-muted);line-height:1.55;margin-bottom:1.4rem}
+.dp-select{width:100%;height:46px;font-size:.9rem;margin-bottom:1rem}
+.dp-btn{width:100%;height:46px;font-size:.88rem;font-weight:700;justify-content:center}
+.dp-note{font-size:.68rem;color:var(--text-muted);margin-top:.9rem;opacity:.7}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── DISTRICT PICKER (mandatory before first live fetch) ── -->
+<div id="district-picker-overlay">
+  <div class="dp-card">
+    <div class="dp-icon">📍</div>
+    <div class="dp-title">Choose your district</div>
+    <div class="dp-sub">We fetch live hospital &amp; blood bank data one district at a time — this keeps it fast and reliable on the free data source we use.</div>
+    <select id="dp-select" class="bl-input dp-select">
+      <option value="" disabled selected>Select a district…</option>
+      {% for d in kerala_districts %}<option value="{{ d }}">{{ d|title }}</option>{% endfor %}
+    </select>
+    <button class="btn-bl-primary dp-btn" onclick="confirmDistrictPick()">
+      <i class="bi bi-search"></i> Show Facilities
+    </button>
+    <div class="dp-note">Your registered BloodLink facilities across all districts remain visible regardless.</div>
+  </div>
+</div>
+
+<!-- ── OFFLINE BANNER ── -->
+<div id="offline-banner" role="alert" aria-live="assertive">
+  <div class="ob-inner">
+    <div class="ob-icon">📡</div>
+    <div class="ob-body">
+      <div class="ob-title">No Internet Connection</div>
+      <div class="ob-msg">Online Kerala hospital &amp; blood bank data cannot be loaded.<br>Only BloodLink registered records are currently available.</div>
+      <span class="ob-note"><i class="bi bi-wifi-off"></i>&nbsp;Enable internet to access live Kerala data</span>
+      <div class="ob-drain"><div class="ob-drain-fill" id="ob-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── LOGIN NUDGE (guest clicked a button) ── -->
+<div id="bl-nudge">
+  <div class="nudge-icon" id="nudge-icon">🔒</div>
+  <div class="nudge-body">
+    <div class="nudge-title" id="nudge-title">Login required</div>
+    <div class="nudge-sub" id="nudge-sub">Sign in or register to use this feature</div>
+  </div>
+  <div class="nudge-actions">
+    <a href="#" class="nudge-btn-login" id="nudge-login-btn">
+      <i class="bi bi-box-arrow-in-right"></i> Login
+    </a>
+    <a href="#" class="nudge-btn-dismiss" id="nudge-register-btn" style="text-decoration:none;">
+      New here? Register
+    </a>
+    <button class="nudge-btn-dismiss" onclick="closeNudge()">✕</button>
+  </div>
+</div>
+
+<!-- ── ACTION TOAST (success) ── -->
+<div id="bl-toast">
+  <span id="bl-toast-icon"></span>
+  <span id="bl-toast-msg"></span>
+</div>
+
+<div style="min-height:100vh;padding:2.5rem 0">
+<div class="container">
+
+  <!-- ── HERO ── -->
+  <div class="fac-hero anim-1">
+    <div class="hero-inner">
+      <div style="flex:1;min-width:260px">
+        <div class="bl-badge mb-2"><i class="bi bi-geo-alt-fill"></i> Kerala Medical Facilities</div>
+        <h1 style="font-family:'Poppins',sans-serif;font-weight:800;font-size:clamp(1.5rem,3vw,2.1rem);margin-bottom:.4rem">
+          Hospitals &amp; Blood Banks
+        </h1>
+        <p style="color:var(--text-muted);font-size:.85rem;max-width:420px;line-height:1.6;margin-bottom:1rem">
+          Easily browse hospitals and blood banks near you — including facilities registered and verified through BloodLink, alongside publicly listed hospitals from OpenStreetMap for your district.
+        </p>
+        <div class="hero-stat-strip">
+          <div class="hero-stat"><span class="hero-stat-num" id="hero-total">—</span><span class="hero-stat-lbl">Total</span></div>
+          <div class="hero-divider"></div>
+          <div class="hero-stat"><span class="hero-stat-num" id="hero-hospitals">—</span><span class="hero-stat-lbl">Hospitals</span></div>
+          <div class="hero-divider"></div>
+          <div class="hero-stat"><span class="hero-stat-num" id="hero-bloodbanks">—</span><span class="hero-stat-lbl">Blood Banks</span></div>
+          <div class="hero-divider"></div>
+          <div class="hero-stat"><span class="hero-stat-num">14</span><span class="hero-stat-lbl">Districts</span></div>
+        </div>
+      </div>
+      <div class="hero-lottie-wrap" id="hero-lottie-wrap" style="display:none">
+        <span class="pulse-dot"></span><span class="pulse-dot"></span>
+        <dotlottie-player src="https://lottie.host/8ca6d79a-d2c2-4c21-a609-be8c9e6be614/hospital-care.lottie"
+          background="transparent" speed="1"
+          style="width:170px;height:170px;filter:drop-shadow(0 0 28px rgba(229,57,53,.3))"
+          loop autoplay></dotlottie-player>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAT CARDS ── -->
+  <div class="row g-3 mb-4 anim-2">
+    <div class="col-6 col-md-3"><div class="stat-card-f red"><div class="stat-num-f" id="stat-total" style="color:var(--red-primary)">—</div><div class="stat-lbl-f">Total</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card-f blue"><div class="stat-num-f" id="stat-hospitals" style="color:var(--info)">—</div><div class="stat-lbl-f">Hospitals</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card-f red"><div class="stat-num-f" id="stat-bloodbanks" style="color:#FF5252">—</div><div class="stat-lbl-f">Blood Banks</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card-f green"><div class="stat-num-f" id="stat-registered" style="color:var(--success)">—</div><div class="stat-lbl-f">Registered via BloodLink</div></div></div>
+  </div>
+
+  <!-- ── TABS ── -->
+  <div class="anim-3">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('all',this)"><i class="bi bi-grid-fill"></i> All <span class="tab-count" id="tab-count-all">—</span></button>
+      <button class="tab-btn" onclick="switchTab('hospital',this)">🏥 Hospitals <span class="tab-count" id="tab-count-hospital">—</span></button>
+      <button class="tab-btn" onclick="switchTab('bloodbank',this)">🩸 Blood Banks <span class="tab-count" id="tab-count-bloodbank">—</span></button>
+    </div>
+  </div>
+
+  <!-- ── FILTER BAR ── -->
+  <div class="filter-bar anim-3">
+    <div class="filter-group">
+      <label><i class="bi bi-geo-alt me-1"></i>District</label>
+      <select id="district-filter" class="bl-input" onchange="onDistrictFilterChange()">
+        {% for d in kerala_districts %}<option value="{{ d }}">{{ d|title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label><i class="bi bi-search me-1"></i>Search</label>
+      <input type="text" id="search-input" class="bl-input" placeholder="Name or address…" style="min-width:210px" oninput="applyFilters()">
+    </div>
+    <div class="filter-group">
+      <label><i class="bi bi-funnel me-1"></i>Source</label>
+      <select id="source-filter" class="bl-input" onchange="applyFilters()">
+        <option value="all">All Sources</option>
+        <option value="osm">Live (OSM)</option>
+        <option value="db">Registered</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button onclick="openDistrictPicker()" class="btn-bl-secondary"><i class="bi bi-geo-alt"></i> Change District</button>
+      <button onclick="hardRefresh()" class="btn-bl-secondary"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+      <a href="{% url 'accounts:register' %}" class="btn-bl-primary"><i class="bi bi-plus-circle"></i> Register</a>
+    </div>
+  </div>
+
+  <!-- ── LOADING ── -->
+  <div id="loading-state">
+    <div class="loading-wrap">
+      <div style="margin-bottom:1rem">
+        <dotlottie-player src="https://lottie.host/0f3ab0a7-1657-48f7-b7e1-17c19d7a8396/heartbeat.lottie"
+          background="transparent" speed="1"
+          style="width:120px;height:120px;margin:0 auto" loop autoplay></dotlottie-player>
+      </div>
+      <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:.4rem">Loading facility data…</div>
+      <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:1.25rem">Reading from BloodLink's directory</div>
+      <div class="loading-bar-track"><div class="loading-bar-fill" id="loading-bar" style="width:0%"></div></div>
+      <div style="font-size:.7rem;color:var(--text-muted);margin-top:.75rem" id="loading-label">Initialising query…</div>
+    </div>
+  </div>
+
+  <!-- ── ERROR ── -->
+  <div id="error-state" style="display:none">
+    <div class="state-box">
+      <span class="state-icon">⚠️</span>
+      <div class="state-title" style="color:var(--warning)">Something went wrong loading facility data</div>
+      <div class="state-sub">Your registered facilities are still shown below. Try refreshing.</div>
+      <button onclick="hardRefresh()" class="btn-bl-secondary" style="padding:.55rem 1.4rem;font-size:.83rem"><i class="bi bi-arrow-clockwise me-1"></i> Retry</button>
+    </div>
+  </div>
+
+  <!-- ── RESULTS BAR ── -->
+  <div id="results-bar" class="results-bar" style="display:none">
+    <div>
+      <span class="results-pill" id="results-pill">— facilities</span>
+      <span style="font-size:.72rem;color:var(--text-muted);margin-left:.6rem" id="data-source"></span>
+    </div>
+    <div class="sort-row">
+      <span>Sort:</span>
+      <button class="sort-btn active" onclick="sortBy('name',this)">A–Z</button>
+      <button class="sort-btn" onclick="sortBy('district',this)">District</button>
+      <button class="sort-btn" onclick="sortBy('category',this)">Type</button>
+    </div>
+  </div>
+
+  <!-- ── GRID ── -->
+  <div id="fac-grid" class="row g-3" style="display:none"></div>
+
+  <!-- ── EMPTY ── -->
+  <div id="empty-state" style="display:none">
+    <div class="state-box">
+      <span class="state-icon">🏥</span>
+      <div class="state-title">No Facilities Found</div>
+      <div class="state-sub">Try a different district or search term</div>
+      <button onclick="clearFilters()" class="btn-bl-secondary" style="padding:.55rem 1.4rem;font-size:.83rem"><i class="bi bi-x-circle me-1"></i> Clear Filters</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   BloodLink — Facilities Directory
+   ════════════════════════════════════════════════════════════════════ */
+
+// ── Django context ────────────────────────────────────────────────────
+var IS_AUTH       = {{ request.user.is_authenticated|yesno:"true,false" }};
+var LOGIN_URL     = "{% url 'accounts:login' %}";
+var REGISTER_URL  = "{% url 'accounts:register' %}";
+var FACILITIES_URL = "{{ request.get_full_path|escapejs }}";
+var PENDING_KEY   = 'bl_pending_action';
+
+// ── App state ─────────────────────────────────────────────────────────
+var allFacilities = [];
+var activeTab     = 'all';
+var currentSort   = 'name';
+var _busy         = false;
+
+// ── Django registered records ─────────────────────────────────────────
+var dbHospitals = [{% for h in db_hospitals %}{
+  id:'db_hosp_{{ h.id }}',
+  name:'{{ h.hospital_name|escapejs }}',
+  subtype:'{{ h.get_hospital_type_display|escapejs }}',
+  category:'hospital', district:'{{ h.district|escapejs }}',
+  address:'{{ h.address|escapejs }}', phone:'{{ h.phone|escapejs }}',
+  verified:{% if h.is_verified %}true{% else %}false{% endif %},
+  source:'db', lat:{{ h.latitude|default:'null' }}, lng:{{ h.longitude|default:'null' }},
+  website:'{{ h.website|default:''|escapejs }}', emergency:'', operator:'',
+},{% endfor %}];
+
+var dbBloodBanks = [{% for bb in bloodbanks %}{
+  id:'db_bb_{{ bb.id }}',
+  name:'{{ bb.bank_name|escapejs }}',
+  subtype:'Blood Bank', category:'bloodbank',
+  district:'{{ bb.district|escapejs }}', address:'{{ bb.address|escapejs }}',
+  phone:'{{ bb.phone|escapejs }}', email:'{{ bb.email|escapejs }}',
+  verified:true, source:'db', lat:{{ bb.latitude|default:'null' }}, lng:{{ bb.longitude|default:'null' }}, website:'',
+  totalUnits:{{ bb.total_units|default:0 }},
+  liveStock:[{% for s in bb.live_stock %}{bg:'{{ s.blood_group|escapejs }}',count:{{ s.count }}},{% endfor %}],
+},{% endfor %}];
+
+var LOAD_LABELS = ['Initialising query…','Connecting to OpenStreetMap…','Fetching hospitals…','Fetching blood banks…','Building directory…'];
+
+/* ════════════════════════════════════════════════════════════════════
+   DISTRICT PICKER
+   Mandatory before the first live fetch each browser tab/session —
+   remembered via sessionStorage so returning from a login/register
+   redirect doesn't re-prompt (that would break the pending-action flow),
+   but a genuinely fresh visit always asks again.
+════════════════════════════════════════════════════════════════════ */
+var DISTRICT_KEY = 'bl_selected_district';
+var SELECTED_DISTRICT = null;
+
+function getSavedDistrict(){
+  try { return sessionStorage.getItem(DISTRICT_KEY) || null; } catch(e){ return null; }
+}
+function saveDistrict(d){
+  try { sessionStorage.setItem(DISTRICT_KEY, d); } catch(e){}
+}
+function openDistrictPicker(){
+  var overlay = document.getElementById('district-picker-overlay');
+  var sel = document.getElementById('dp-select');
+  if (sel && SELECTED_DISTRICT) sel.value = SELECTED_DISTRICT;
+  if (overlay) overlay.classList.add('show');
+}
+function closeDistrictPicker(){
+  var overlay = document.getElementById('district-picker-overlay');
+  if (overlay) overlay.classList.remove('show');
+}
+function confirmDistrictPick(){
+  var sel = document.getElementById('dp-select');
+  var val = sel ? sel.value : '';
+  if (!val) { sel.style.borderColor = 'var(--red-primary)'; return; }
+  SELECTED_DISTRICT = val;
+  saveDistrict(val);
+  // Keep the existing district filter dropdown in sync so client-side
+  // filtering (getFiltered) naturally narrows to the same district.
+  var df = document.getElementById('district-filter');
+  if (df) df.value = val;
+  closeDistrictPicker();
+  fetchAndRender(false);
+}
+
+/* The FILTER BAR's own district dropdown looks like a simple client-side
+   filter, but since only ONE district's live OSM data is ever loaded at a
+   time, picking a different district here must trigger a real re-fetch —
+   otherwise it silently filters whatever OTHER district happened to be
+   loaded, showing a near-empty, stale result. Picking "All Districts"
+   still just filters what's already loaded (no fetch needed). */
+function onDistrictFilterChange(){
+  var df = document.getElementById('district-filter');
+  var val = df ? df.value : '';
+  if (val && val !== SELECTED_DISTRICT) {
+    SELECTED_DISTRICT = val;
+    saveDistrict(val);
+    fetchAndRender(false);
+  } else {
+    applyFilters();
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   PENDING ACTION  — save → login → return → execute
+   ─────────────────────────────────────────────────────────────────────
+   Flow:
+   1. Guest clicks Call / Directions / Website
+   2. Action saved to localStorage with timestamp
+   3. User redirected to login with ?next=/facilities/
+   4. After successful login Django redirects back to /facilities/
+   5. pageshow fires → checkAndRunPending() → executes the action
+════════════════════════════════════════════════════════════════════ */
+function savePending(action) {
+  try {
+    action._ts = Date.now();
+    localStorage.setItem(PENDING_KEY, JSON.stringify(action));
+  } catch(e) {}
+}
+
+function loadPending() {
+  try {
+    var raw = localStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    var a = JSON.parse(raw);
+    // Expire after 30 minutes — user may have abandoned
+    if (Date.now() - (a._ts || 0) > 30 * 60 * 1000) {
+      localStorage.removeItem(PENDING_KEY);
+      return null;
+    }
+    return a;
+  } catch(e) { return null; }
+}
+
+function clearPending() {
+  try { localStorage.removeItem(PENDING_KEY); } catch(e) {}
+}
+
+function checkAndRunPending() {
+  if (!IS_AUTH) return;
+  var action = loadPending();
+  if (!action) return;
+  clearPending();  // clear FIRST so it never replays on refresh
+
+  setTimeout(function() {
+    if      (action.type === 'call')       _execCall(action.phone, action.name);
+    else if (action.type === 'directions') _execDirections(action.lat, action.lng, action.name);
+    else if (action.type === 'website')    _execWebsite(action.url, action.name);
+  }, 500);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   RAW EXECUTORS  — only run when IS_AUTH = true
+════════════════════════════════════════════════════════════════════ */
+
+/* CALL — opens native dialer. tel: never navigates away from page. */
+function _execCall(phone, name) {
+  if (!phone) return;
+  var cleaned = String(phone).replace(/\s+/g,'').replace(/[^\d+\-]/g,'');
+  showToast('📞', 'Calling ' + (name || phone) + '…');
+  // Small delay so toast shows before dialer overlay opens
+  setTimeout(function() {
+    window.location.href = 'tel:' + cleaned;
+  }, 300);
+}
+
+/* DIRECTIONS — opens Google Maps in a NEW TAB.
+   Exact coordinates used when available; falls back to name search. */
+function _execDirections(lat, lng, name) {
+  var url;
+  if (lat && lng) {
+    url = 'https://www.google.com/maps/dir/?api=1'
+        + '&destination=' + encodeURIComponent(lat + ',' + lng)
+        + '&destination_place_name=' + encodeURIComponent(name || '');
+  } else {
+    url = 'https://www.google.com/maps/search/?api=1&query='
+        + encodeURIComponent((name || '') + ' Kerala');
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  showToast('🗺️', 'Opening Google Maps for ' + (name || 'location') + '…');
+}
+
+/* WEBSITE — opens in new tab */
+function _execWebsite(url, name) {
+  if (!url) return;
+  // Ensure protocol
+  var href = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+  window.open(href, '_blank', 'noopener,noreferrer');
+  showToast('🌐', 'Opening ' + (name || 'website') + '…');
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   PUBLIC BUTTON HANDLERS  — called from card onclick attributes
+════════════════════════════════════════════════════════════════════ */
+
+function openCall(phone, name) {
+  closeNudge();
+  if (IS_AUTH) {
+    _execCall(phone, name);
+  } else {
+    savePending({ type:'call', phone:phone, name:name });
+    showNudge(
+      '📞', 'Login to call ' + (name || 'this facility'),
+      'Your call will connect immediately after signing in.',
+      LOGIN_URL + '?next=' + encodeURIComponent(FACILITIES_URL)
+    );
+  }
+}
+
+function openDirections(lat, lng, name) {
+  closeNudge();
+  if (IS_AUTH) {
+    _execDirections(lat, lng, name);
+  } else {
+    savePending({ type:'directions', lat:lat, lng:lng, name:name });
+    showNudge(
+      '🗺️', 'Login to get directions to ' + (name || 'this facility'),
+      'Google Maps will open with the route after signing in.',
+      LOGIN_URL + '?next=' + encodeURIComponent(FACILITIES_URL)
+    );
+  }
+}
+
+function openWebsite(url, name) {
+  closeNudge();
+  if (IS_AUTH) {
+    _execWebsite(url, name);
+  } else {
+    savePending({ type:'website', url:url, name:name });
+    showNudge(
+      '🌐', 'Login to visit ' + (name || 'this website'),
+      'The facility website will open after signing in.',
+      LOGIN_URL + '?next=' + encodeURIComponent(FACILITIES_URL)
+    );
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   NUDGE TOAST — rich login prompt with context
+════════════════════════════════════════════════════════════════════ */
+var _nudgeTimer = null;
+
+function showNudge(icon, title, sub, loginHref) {
+  var el   = document.getElementById('bl-nudge');
+  var ico  = document.getElementById('nudge-icon');
+  var ttl  = document.getElementById('nudge-title');
+  var sb   = document.getElementById('nudge-sub');
+  var btn  = document.getElementById('nudge-login-btn');
+  var rbtn = document.getElementById('nudge-register-btn');
+  if (!el) return;
+  if (ico) ico.textContent = icon;
+  if (ttl) ttl.textContent = title;
+  if (sb)  sb.textContent  = sub;
+  if (btn) btn.href         = loginHref;
+  // Register link carries the same ?next= so a brand-new user also lands
+  // back on Facilities (and their pending action) right after signing up.
+  if (rbtn) rbtn.href = REGISTER_URL + '?next=' + encodeURIComponent(FACILITIES_URL);
+  if (_nudgeTimer) clearTimeout(_nudgeTimer);
+  el.classList.add('show');
+  // Auto-close after 8 seconds
+  _nudgeTimer = setTimeout(closeNudge, 8000);
+}
+
+function closeNudge() {
+  var el = document.getElementById('bl-nudge');
+  if (el) el.classList.remove('show');
+  if (_nudgeTimer) { clearTimeout(_nudgeTimer); _nudgeTimer = null; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   SUCCESS TOAST
+════════════════════════════════════════════════════════════════════ */
+var _toastTimer = null;
+function showToast(icon, msg) {
+  var t=document.getElementById('bl-toast');
+  var ti=document.getElementById('bl-toast-icon');
+  var tm=document.getElementById('bl-toast-msg');
+  if (!t) return;
+  if (_toastTimer) clearTimeout(_toastTimer);
+  if (ti) ti.textContent = icon;
+  if (tm) tm.textContent = msg;
+  t.classList.add('show');
+  _toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3500);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   OFFLINE BANNER
+════════════════════════════════════════════════════════════════════ */
+var BANNER_MS=7000, _bannerTmr=null;
+
+function showOfflineBanner() {
+  var b=document.getElementById('offline-banner');
+  if (!b) return;
+  if (_bannerTmr) clearTimeout(_bannerTmr);
+  b.classList.remove('hide'); b.style.display='block';
+  void b.offsetWidth; b.classList.add('show');
+  var fill=document.getElementById('ob-fill');
+  if (fill){fill.style.transition='none';fill.style.width='100%';void fill.offsetWidth;fill.style.transition='width '+BANNER_MS+'ms linear';fill.style.width='0%';}
+  _bannerTmr=setTimeout(hideOfflineBanner,BANNER_MS);
+}
+function hideOfflineBanner(){
+  var b=document.getElementById('offline-banner');
+  if(!b||!b.classList.contains('show'))return;
+  b.classList.add('hide');b.classList.remove('show');
+  setTimeout(function(){b.style.display='none';b.classList.remove('hide');},350);
+  if(_bannerTmr){clearTimeout(_bannerTmr);_bannerTmr=null;}
+}
+window.addEventListener('offline', showOfflineBanner);
+window.addEventListener('online',  function(){hideOfflineBanner();if(!_busy)fetchAndRender(false);});
+
+/* ════════════════════════════════════════════════════════════════════
+   FILTERS / SORT
+════════════════════════════════════════════════════════════════════ */
+function resetFilters(){
+  activeTab='all';currentSort='name';
+  var d=document.getElementById('district-filter');
+  var s=document.getElementById('search-input');
+  var r=document.getElementById('source-filter');
+  if(d)d.value=SELECTED_DISTRICT||'';if(s)s.value='';if(r)r.value='all';
+  document.querySelectorAll('.tab-btn').forEach(function(b,i){b.classList.toggle('active',i===0);});
+  document.querySelectorAll('.sort-btn').forEach(function(b,i){b.classList.toggle('active',i===0);});
+}
+function hardRefresh(){if(_busy)return;fetchAndRender(true);}
+function switchTab(tab,btn){activeTab=tab;document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');applyFilters();}
+function getFiltered(){
+  var d=document.getElementById('district-filter').value;
+  var s=document.getElementById('search-input').value.toLowerCase().trim();
+  var r=document.getElementById('source-filter').value;
+  return allFacilities.filter(function(f){
+    return (activeTab==='all'||f.category===activeTab)&&(!d||f.district===d)
+      &&(!s||f.name.toLowerCase().indexOf(s)!==-1||(f.address||'').toLowerCase().indexOf(s)!==-1)
+      &&(r==='all'||f.source===r);
+  });
+}
+function applyFilters(){renderFacilities(applySort(getFiltered()));}
+function clearFilters(){document.getElementById('district-filter').value=SELECTED_DISTRICT||'';document.getElementById('search-input').value='';document.getElementById('source-filter').value='all';applyFilters();}
+function sortBy(key,btn){currentSort=key;document.querySelectorAll('.sort-btn').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');applyFilters();}
+function applySort(list){return list.slice().sort(function(a,b){if(currentSort==='name')return a.name.localeCompare(b.name);if(currentSort==='district')return(a.district||'').localeCompare(b.district||'');if(currentSort==='category')return a.category.localeCompare(b.category);return 0;});}
+
+/* ════════════════════════════════════════════════════════════════════
+   FETCH LIVE DATA + RENDER
+   Calls our OWN Django server (/facilities/live-data/) instead of the
+   browser calling Overpass directly — the Django server fetches from
+   Overpass on our behalf. This sidesteps client-side issues entirely:
+   mobile carrier domain filtering, antivirus HTTPS inspection,
+   ad-blockers, and CORS — none of that applies to a same-origin request.
+════════════════════════════════════════════════════════════════════ */
+var LIVE_DATA_URL = "{% url 'core:facilities_live_data' %}";
+
+async function fetchAndRender(resetFirst){
+  if(_busy)return;_busy=true;
+  if(resetFirst)resetFilters();
+
+  if (!SELECTED_DISTRICT){
+    // No district chosen yet this session — show the picker instead of fetching.
+    _busy=false;
+    openDistrictPicker();
+    return;
+  }
+
+  showLoading();animateBar();
+  if(!navigator.onLine)showOfflineBanner();
+
+  var osmH=[], osmB=[], gotLive=false, lastFetched=null;
+  try{
+    var c=new AbortController(), t=setTimeout(function(){c.abort();},15000);
+    var url = LIVE_DATA_URL + '?district=' + encodeURIComponent(SELECTED_DISTRICT);
+    var r = await fetch(url, {signal:c.signal, cache:'no-store'});
+    clearTimeout(t);
+    if (r.ok){
+      var data = await r.json();
+      osmH = mapStoredFacilities(data.hospitals || [], 'hospital');
+      osmB = mapStoredFacilities(data.bloodbanks || [], 'bloodbank');
+      gotLive = !!data.got_live;
+      lastFetched = data.last_fetched || null;
+    }
+  }catch(e){ /* DB read failed unexpectedly — fall through to registered-only */ }
+
+  allFacilities=osmH.concat(osmB,dbHospitals,dbBloodBanks);
+  updateStats(allFacilities);updateTabCounts(allFacilities);
+  var districtLabel = SELECTED_DISTRICT.charAt(0).toUpperCase()+SELECTED_DISTRICT.slice(1);
+  if(gotLive){
+    var whenTxt = lastFetched ? timeSince(lastFetched) : 'recently';
+    setSource('🗂️ '+districtLabel+' — '+osmH.length+' hospitals, '+osmB.length+' blood banks (updated '+whenTxt+') + '+(dbHospitals.length+dbBloodBanks.length)+' registered statewide');
+    document.getElementById('hero-lottie-wrap').style.display='';hideOfflineBanner();
+  }
+  else{setSource('ℹ️ No OpenStreetMap data collected yet for '+districtLabel+' — showing registered facilities');if(!navigator.onLine)showOfflineBanner();}
+  renderFacilities(applySort(getFiltered()));
+  _busy=false;
+}
+
+function timeSince(isoString){
+  try{
+    var diffMs = Date.now() - new Date(isoString).getTime();
+    var mins = Math.floor(diffMs/60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins+'m ago';
+    var hrs = Math.floor(mins/60);
+    if (hrs < 24) return hrs+'h ago';
+    return Math.floor(hrs/24)+'d ago';
+  }catch(e){ return 'recently'; }
+}
+
+/* Maps the simple, pre-parsed JSON our own DB endpoint returns into the
+   same facility-object shape the card renderer expects. Much simpler than
+   the old parseOSM() since the backend already extracted what we need. */
+function mapStoredFacilities(rows, category){
+  return rows.filter(function(f){return f.name;}).map(function(f, idx){
+    return {
+      id: 'osm_'+category+'_'+idx+'_'+(f.name||''),
+      name: f.name, category: category,
+      subtype: category==='bloodbank' ? 'Blood Bank' : 'Hospital',
+      district: SELECTED_DISTRICT, address: f.address || 'Kerala',
+      phone: f.phone || '', email: f.email || '',
+      website: f.website || '', emergency: f.emergency || '',
+      operator: '', source: 'osm',
+      lat: f.latitude, lng: f.longitude,
+    };
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   RENDER CARDS
+════════════════════════════════════════════════════════════════════ */
+function renderFacilities(list){
+  var grid=document.getElementById('fac-grid'),empty=document.getElementById('empty-state');
+  var pill=document.getElementById('results-pill'),rbar=document.getElementById('results-bar');
+  hideLoading();document.getElementById('error-state').style.display='none';
+  pill.textContent=list.length+' facilit'+(list.length!==1?'ies':'y');
+  if(!list.length){grid.style.display='none';rbar.style.display='none';empty.style.display='block';return;}
+  empty.style.display='none';grid.style.display='';rbar.style.display='';
+
+  // Guest lock class — visual hint that login needed
+  var guestCls = IS_AUTH ? '' : ' btn-guest-lock';
+
+  grid.innerHTML=list.map(function(f,i){
+    var isBB=f.category==='bloodbank',isCl=f.subtype==='Clinic',isDb=f.source==='db';
+    var cardCls=isDb?'c-db':(isBB?'c-bloodbank':(isCl?'c-clinic':'c-hospital'));
+    var iconCls=isBB?'icon-pink':(isCl?'icon-blue':'icon-red');
+    var icon=isBB?'🩸':(isCl?'🩺':'🏥');
+    var distLbl=f.district?f.district.charAt(0).toUpperCase()+f.district.slice(1):'';
+    var kindCls,kindIcon,kindLabel;
+    if(isBB){kindCls=f.subtype==='Government'?'kind-govt':'kind-private';kindIcon=f.subtype==='Government'?'bi-bank2':'bi-building';kindLabel=f.subtype;}
+    else{kindCls='kind-'+(isCl?'clinic':'hospital');kindIcon=isCl?'bi-bandaid':'bi-hospital';kindLabel=f.subtype||(isCl?'Clinic':'Hospital');}
+
+    // JSON.stringify ensures safe quoting for special chars, apostrophes etc.
+    // JSON.stringify wraps strings in double quotes — embedding that raw
+    // inside a double-quoted HTML attribute (onclick="...") truncates the
+    // attribute at the first embedded quote, silently breaking the button.
+    // attrJSON() escapes those quotes for safe HTML-attribute embedding.
+    function attrJSON(v){ return JSON.stringify(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+    var sName  = attrJSON(f.name);
+    var sPhone = attrJSON(f.phone);
+    var sWeb   = attrJSON(f.website);
+    var sLat   = (f.lat != null) ? JSON.stringify(f.lat) : 'null';
+    var sLng   = (f.lng != null) ? JSON.stringify(f.lng) : 'null';
+
+    return '<div class="col-12 col-md-6 col-lg-4" style="animation-delay:'+Math.min(i*0.04,0.6)+'s;">'
+      +'<div class="fac-card '+cardCls+'">'
+        +'<span class="src-badge '+(isDb?'registered':'live')+'">'+(isDb?'✅ Registered':'🌐 Live')+'</span>'
+        +'<div class="d-flex align-items-start gap-3 mb-1" style="padding-right:90px;">'
+          +'<div class="fac-icon '+iconCls+'">'+icon+'</div>'
+          +'<div style="flex:1;min-width:0;">'
+            +'<div class="fac-name">'+esc(f.name)+'</div>'
+            +'<span class="kind-badge '+kindCls+'"><i class="bi '+kindIcon+'"></i> '+esc(kindLabel)+'</span>'
+          +'</div>'
+        +'</div>'
+        +'<div class="fac-meta">'
+          +'<div class="fac-meta-row"><i class="bi bi-geo-alt-fill"></i>'+esc(distLbl?distLbl+', Kerala':'Kerala')+'</div>'
+          +(f.address&&f.address!=='Kerala'?'<div class="fac-meta-row"><i class="bi bi-building"></i><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">'+esc(f.address)+'</span></div>':'')
+          +(f.phone?'<div class="fac-meta-row"><i class="bi bi-telephone-fill"></i>'+esc(f.phone)+'</div>':'')
+          +(f.email?'<div class="fac-meta-row blue-row"><i class="bi bi-envelope-fill"></i><span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">'+esc(f.email)+'</span></div>':'')
+          +(f.emergency?'<div class="fac-meta-row green-row"><i class="bi bi-heart-pulse-fill"></i>Emergency: '+esc(f.emergency)+'</div>':'')
+          +(f.website?'<div class="fac-meta-row blue-row"><i class="bi bi-globe2"></i><span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">'+esc(f.website.replace(/^https?:\/\//,''))+'</span></div>':'')
+        +'</div>'
+        +(isBB&&isDb&&f.liveStock&&f.liveStock.length
+          ?'<div style="margin:-.4rem 0 .9rem;padding:.6rem .7rem;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.18);border-radius:10px;">'
+            +'<div style="font-size:.66rem;font-weight:700;color:var(--success);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem;">'
+              +'<i class="bi bi-droplet-fill"></i> Live Stock — '+f.totalUnits+' units'
+            +'</div>'
+            +'<div style="display:flex;flex-wrap:wrap;gap:.35rem;">'
+              +f.liveStock.map(function(s){return '<span style="font-size:.68rem;font-weight:700;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:.15rem .5rem;">'+esc(s.bg)+' · '+s.count+'</span>';}).join('')
+            +'</div>'
+          +'</div>'
+          :(isBB&&isDb?'<div style="margin:-.4rem 0 .9rem;padding:.5rem .7rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:10px;font-size:.68rem;color:var(--text-muted);"><i class="bi bi-droplet"></i> No stock data available right now</div>':''))
+        +'<div class="fac-actions">'
+          // ── CALL BUTTON ──
+          +(f.phone
+            ?'<button onclick="openCall('+sPhone+','+sName+')" class="btn-sm btn-call'+guestCls+'" title="'+(IS_AUTH?'Call '+esc(f.name):'Login to call')+'"><i class="bi bi-telephone-fill"></i> Call</button>'
+            :'')
+          // ── DIRECTIONS BUTTON ── always shown
+          +'<button onclick="openDirections('+sLat+','+sLng+','+sName+')" class="btn-sm btn-dir'+guestCls+'" title="'+(IS_AUTH?'Get directions':'Login for directions')+'"><i class="bi bi-map-fill"></i> Directions</button>'
+          // ── WEBSITE BUTTON ──
+          +(f.website
+            ?'<button onclick="openWebsite('+sWeb+','+sName+')" class="btn-sm btn-web'+guestCls+'" title="'+(IS_AUTH?'Visit website':'Login to open website')+'"><i class="bi bi-globe2"></i></button>'
+            :'')
+        +'</div>'
+      +'</div></div>';
+  }).join('');
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ════════════════════════════════════════════════════════════════════
+   UI HELPERS
+════════════════════════════════════════════════════════════════════ */
+function updateStats(list){
+  var t=list.length,h=0,b=0,r=0;
+  list.forEach(function(f){if(f.category==='hospital')h++;if(f.category==='bloodbank')b++;if(f.source==='db')r++;});
+  function set(id,v){var el=document.getElementById(id);if(el)el.textContent=v;}
+  set('hero-total',t);set('hero-hospitals',h);set('hero-bloodbanks',b);
+  set('stat-total',t);set('stat-hospitals',h);set('stat-bloodbanks',b);set('stat-registered',r);
+}
+function updateTabCounts(list){
+  var h=0,b=0;list.forEach(function(f){if(f.category==='hospital')h++;if(f.category==='bloodbank')b++;});
+  function set(id,v){var el=document.getElementById(id);if(el)el.textContent=v;}
+  set('tab-count-all',list.length);set('tab-count-hospital',h);set('tab-count-bloodbank',b);
+}
+function setSource(txt){var el=document.getElementById('data-source');if(el)el.textContent='— '+txt;}
+function showLoading(){['fac-grid','error-state','empty-state','results-bar'].forEach(function(id){document.getElementById(id).style.display='none';});document.getElementById('loading-state').style.display='block';}
+function hideLoading(){document.getElementById('loading-state').style.display='none';}
+
+var _barIv=null;
+function animateBar(){
+  var w=0,idx=0,bar=document.getElementById('loading-bar'),lbl=document.getElementById('loading-label');
+  if(_barIv)clearInterval(_barIv);
+  _barIv=setInterval(function(){
+    w+=Math.random()*10+3;if(w>90){w=90;clearInterval(_barIv);}
+    if(bar)bar.style.width=w+'%';
+    if(lbl&&idx<LOAD_LABELS.length)lbl.textContent=LOAD_LABELS[idx++];
+  },500);
+}
+
+var _obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting)e.target.classList.add('on');});},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(function(el){_obs.observe(el);});
+
+/* ════════════════════════════════════════════════════════════════════
+   PAGE LIFECYCLE
+════════════════════════════════════════════════════════════════════ */
+window.addEventListener('pageshow', function(e) {
+  // ALWAYS check for a pending action first — this fires the
+  // saved Call/Directions/Website after the user logs in and returns.
+  checkAndRunPending();
+
+  // Restore the district chosen earlier this session (e.g. returning
+  // from a login/register redirect) so we don't re-prompt unnecessarily.
+  SELECTED_DISTRICT = getSavedDistrict();
+  var df = document.getElementById('district-filter');
+  if (df && SELECTED_DISTRICT) df.value = SELECTED_DISTRICT;
+
+  if (!e.persisted) {
+    fetchAndRender(true);   // will show the picker itself if no district yet
+  } else {
+    // bfcache restore (Back button) — reset and re-render without network
+    resetFilters();
+    if (allFacilities.length) {
+      renderFacilities(applySort(getFiltered()));
+    } else {
+      fetchAndRender(true);
+    }
+  }
+});
+</script>
+{% endblock %}

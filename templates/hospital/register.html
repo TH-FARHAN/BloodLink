@@ -1,0 +1,481 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Hospital Registration — BloodLink{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Keyframes ─────────────────────────────────────────── */
+@keyframes fadeInUp   { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+@keyframes accentWave { 0%{left:-60%} 100%{left:160%} }
+@keyframes glowPulse  { 0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)} 50%{box-shadow:0 0 0 14px rgba(229,57,53,0)} }
+
+/* ── Utility ────────────────────────────────────────────── */
+.fade-in { animation: fadeInUp .52s cubic-bezier(.22,1,.36,1) both; }
+.glow-pulse { animation: glowPulse 2.2s ease-in-out infinite; }
+
+/* ── Card ───────────────────────────────────────────────── */
+.bl-card {
+  position: relative; overflow: hidden;
+  transition: transform .22s, box-shadow .22s;
+}
+.bl-card::before {
+  content: '';
+  position: absolute; top: 0; left: -60%;
+  width: 60%; height: 3px;
+  background: linear-gradient(90deg,transparent,rgba(229,57,53,.7),transparent);
+  animation: accentWave 4s ease-in-out infinite;
+  z-index: 1; pointer-events: none;
+}
+
+/* ── Field errors ───────────────────────────────────────── */
+.bl-input:focus { border-color: rgba(229,57,53,.55) !important; outline: none; }
+.bl-input.is-invalid { border-color: var(--red-primary) !important; }
+.field-error { font-size: .75rem; color: var(--red-secondary); margin-top: .3rem; display: none; }
+.field-error.visible { display: block; }
+
+/* ── Section heading ────────────────────────────────────── */
+.form-section-title {
+  font-size: .72rem; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: .08em;
+  font-weight: 700; margin-bottom: .65rem;
+  padding-bottom: .4rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* ── Map picker ─────────────────────────────────────────── */
+#coord-map {
+  height: 240px; width: 100%; border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  margin-bottom: .5rem;
+}
+.coord-note {
+  font-size: .72rem; color: var(--text-muted); margin-bottom: .65rem;
+}
+
+/* ── Progress steps ─────────────────────────────────────── */
+.reg-steps {
+  display: flex; align-items: center; gap: 0;
+  margin-bottom: 1.75rem; counter-reset: step;
+}
+.reg-step {
+  display: flex; flex-direction: column; align-items: center;
+  flex: 1; text-align: center; position: relative;
+}
+.reg-step:not(:last-child)::after {
+  content: '';
+  position: absolute; top: 14px; left: 50%; width: 100%; height: 2px;
+  background: var(--border-color); z-index: 0;
+}
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--border-color); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .72rem; font-weight: 700; margin-bottom: .3rem;
+  position: relative; z-index: 1;
+}
+.step-label { font-size: .65rem; color: var(--text-muted); }
+.reg-step.active .step-num { background: var(--red-primary); color: #fff; }
+.reg-step.active .step-label { color: var(--text-primary); font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; padding:2rem 0;">
+<div class="container">
+<div class="row justify-content-center">
+<div class="col-lg-7 col-xl-6">
+
+  <!-- ── Page Header ────────────────────────────────────── -->
+  <div class="text-center mb-4">
+    <div class="bl-badge mb-2">
+      <i class="bi bi-hospital" aria-hidden="true"></i> Hospital Module
+    </div>
+    <h1 style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.75rem;">
+      Register Your Hospital
+    </h1>
+    <p style="color:var(--text-muted);font-size:.875rem;margin:0;">
+      Join BloodLink's Kerala hospital network to manage blood requests
+    </p>
+  </div>
+
+  <!-- ── Progress Steps ─────────────────────────────────── -->
+  <div class="reg-steps" aria-hidden="true">
+    <div class="reg-step active">
+      <div class="step-num">1</div>
+      <div class="step-label">Hospital Info</div>
+    </div>
+    <div class="reg-step">
+      <div class="step-num">2</div>
+      <div class="step-label">Review</div>
+    </div>
+    <div class="reg-step">
+      <div class="step-num">3</div>
+      <div class="step-label">Approved</div>
+    </div>
+  </div>
+
+  <!-- ── Django Messages ────────────────────────────────── -->
+  {% if messages %}
+    {% for message in messages %}
+    <div class="bl-alert bl-alert-{{ message.tags }} mb-3" role="alert">
+      {% if message.tags == 'success' %}<i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
+      {% elif message.tags == 'error' %}<i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>
+      {% else %}<i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i>{% endif %}
+      {{ message }}
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- ── Form Card ──────────────────────────────────────── -->
+  <div class="bl-card fade-in">
+    <form method="post" novalidate id="reg-form" aria-label="Hospital registration form">
+      {% csrf_token %}
+
+      <!-- Section: Identity -->
+      <div class="form-section-title">Hospital Identity</div>
+
+      <!-- Hospital Name -->
+      <div class="mb-3">
+        <label for="hospital_name" class="form-label">
+          Hospital Name <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+        </label>
+        <input type="text" name="hospital_name" id="hospital_name"
+               class="bl-input"
+               placeholder="e.g. Government Medical College Hospital"
+               value="{{ form.hospital_name.value|default:'' }}"
+               required aria-required="true"
+               maxlength="200"
+               aria-describedby="hosp_name_error">
+        <div id="hosp_name_error" class="field-error" role="alert">Hospital name is required.</div>
+      </div>
+
+      <!-- Registration Number -->
+      <div class="mb-3">
+        <label for="registration_number" class="form-label">
+          Registration Number <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+        </label>
+        <input type="text" name="registration_number" id="registration_number"
+               class="bl-input"
+               placeholder="e.g. KER/HOSP/2024/001"
+               value="{{ form.registration_number.value|default:'' }}"
+               required aria-required="true"
+               maxlength="100"
+               aria-describedby="reg_num_error reg_num_hint">
+        <div id="reg_num_hint" style="font-size:.72rem;color:var(--text-muted);margin-top:.3rem;">
+          As printed on your official licence.
+        </div>
+        <div id="reg_num_error" class="field-error" role="alert">Registration number is required.</div>
+      </div>
+
+      <!-- Section: Contact -->
+      <div class="form-section-title mt-4">Contact &amp; Location</div>
+
+      <!-- District & Phone -->
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label for="district" class="form-label">
+            District <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+          </label>
+          <select name="district" id="district"
+                  class="bl-input"
+                  required aria-required="true"
+                  aria-describedby="district_error">
+            <option value="">Select District</option>
+            <option value="thiruvananthapuram" {% if form.district.value == 'thiruvananthapuram' %}selected{% endif %}>Thiruvananthapuram</option>
+            <option value="kollam"             {% if form.district.value == 'kollam'             %}selected{% endif %}>Kollam</option>
+            <option value="pathanamthitta"     {% if form.district.value == 'pathanamthitta'     %}selected{% endif %}>Pathanamthitta</option>
+            <option value="alappuzha"          {% if form.district.value == 'alappuzha'          %}selected{% endif %}>Alappuzha</option>
+            <option value="kottayam"           {% if form.district.value == 'kottayam'           %}selected{% endif %}>Kottayam</option>
+            <option value="idukki"             {% if form.district.value == 'idukki'             %}selected{% endif %}>Idukki</option>
+            <option value="ernakulam"          {% if form.district.value == 'ernakulam'          %}selected{% endif %}>Ernakulam</option>
+            <option value="thrissur"           {% if form.district.value == 'thrissur'           %}selected{% endif %}>Thrissur</option>
+            <option value="palakkad"           {% if form.district.value == 'palakkad'           %}selected{% endif %}>Palakkad</option>
+            <option value="malappuram"         {% if form.district.value == 'malappuram'         %}selected{% endif %}>Malappuram</option>
+            <option value="kozhikode"          {% if form.district.value == 'kozhikode'          %}selected{% endif %}>Kozhikode</option>
+            <option value="wayanad"            {% if form.district.value == 'wayanad'            %}selected{% endif %}>Wayanad</option>
+            <option value="kannur"             {% if form.district.value == 'kannur'             %}selected{% endif %}>Kannur</option>
+            <option value="kasaragod"          {% if form.district.value == 'kasaragod'          %}selected{% endif %}>Kasaragod</option>
+          </select>
+          <div id="district_error" class="field-error" role="alert">Please select a district.</div>
+        </div>
+
+        <div class="col-md-6">
+          <label for="phone" class="form-label">
+            Phone Number <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+          </label>
+          <input type="tel" name="phone" id="phone"
+                 class="bl-input"
+                 placeholder="+91 98765 43210"
+                 value="{{ form.phone.value|default:'' }}"
+                 required aria-required="true"
+                 pattern="^[+]?[0-9\s\-]{7,15}$"
+                 maxlength="20"
+                 aria-describedby="phone_error">
+          <div id="phone_error" class="field-error" role="alert">Enter a valid phone number.</div>
+        </div>
+      </div>
+
+      <!-- Email -->
+      <div class="mb-3">
+        <label for="email" class="form-label">
+          Official Email <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+        </label>
+        <input type="email" name="email" id="email"
+               class="bl-input"
+               placeholder="hospital@example.com"
+               value="{{ form.email.value|default:'' }}"
+               required aria-required="true"
+               maxlength="254"
+               aria-describedby="email_error">
+        <div id="email_error" class="field-error" role="alert">Enter a valid email address.</div>
+      </div>
+
+      <!-- Address -->
+      <div class="mb-3">
+        <label for="address" class="form-label">
+          Full Address <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+        </label>
+        <textarea name="address" id="address"
+                  class="bl-input" rows="3"
+                  placeholder="Street, City, PIN Code"
+                  required aria-required="true"
+                  maxlength="400"
+                  aria-describedby="address_error">{{ form.address.value|default:'' }}</textarea>
+        <div id="address_error" class="field-error" role="alert">Address is required.</div>
+      </div>
+
+      <!-- Section: Coordinates -->
+      <div class="form-section-title mt-4">
+        GPS Coordinates <span style="color:var(--red-secondary);" aria-hidden="true">*</span>
+      </div>
+
+      <p class="coord-note">
+        Click "Use My Current Location", click the map, or enter coordinates manually. This is required for accurate donor matching.
+      </p>
+      <button type="button" id="use-my-location-btn" class="btn-bl-secondary mb-2" style="font-size:.8rem;padding:.5rem .9rem;">
+        <i class="bi bi-geo-alt"></i> Use My Current Location
+      </button>
+
+      <!-- Leaflet map for coordinate picker -->
+      <div id="coord-map" role="application" aria-label="Map to pick hospital location. Click to place pin."></div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label for="latitude" class="form-label">Latitude</label>
+          <input type="number" name="latitude" id="latitude"
+                  class="bl-input"
+                  placeholder="e.g. 10.850"
+                  value="{{ form.latitude.value|default:'' }}"
+                  step="any" min="-90" max="90"
+                  required aria-required="true"
+                  aria-describedby="lat_error">
+        <div id="lat_error" class="field-error" role="alert">Please set your location using the button, map, or manual entry.</div>
+        </div>
+        <div class="col-md-6">
+          <label for="longitude" class="form-label">Longitude</label>
+          <input type="number" name="longitude" id="longitude"
+                 class="bl-input"
+                 placeholder="e.g. 76.270"
+                 value="{{ form.longitude.value|default:'' }}"
+                 step="any" min="-180" max="180"
+                 required aria-required="true"
+                 aria-describedby="lng_error">
+                 <div id="lng_error" class="field-error" role="alert">Please set your location using the button, map, or manual entry.</div>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn-bl-primary w-100 glow-pulse"
+              id="submit-btn"
+              style="justify-content:center;padding:.8rem;font-size:.95rem;">
+        <i class="bi bi-hospital" aria-hidden="true"></i>
+        <span id="btn-text">Register Hospital</span>
+        <span id="btn-spinner" style="display:none;">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          Submitting…
+        </span>
+      </button>
+
+    </form>
+  </div>
+
+  <!-- Login link -->
+  <div class="text-center mt-3" style="font-size:.8rem;color:var(--text-muted);">
+    Already registered?
+    <a href="{% url 'hospital:dashboard' %}"
+       style="color:var(--red-secondary);text-decoration:none;font-weight:600;">
+      Go to Dashboard →
+    </a>
+  </div>
+
+</div>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  // ── Coordinate map picker ─────────────────────────────────
+  const latInput = document.getElementById('latitude');
+  const lngInput = document.getElementById('longitude');
+
+  // Default centre = Kerala
+  const defaultLat = parseFloat(latInput.value) || 10.527;
+  const defaultLng = parseFloat(lngInput.value) || 76.214;
+
+  const coordMap = L.map('coord-map', {
+    center: [defaultLat, defaultLng],
+    zoom:   8,
+  });
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap © CartoDB',
+    maxZoom: 19,
+  }).addTo(coordMap);
+
+  let pin = null;
+
+  function placePin(lat, lng) {
+    if (pin) coordMap.removeLayer(pin);
+    const icon = L.divIcon({
+      html: '<div style="background:#E53935;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5);">🏥</div>',
+      className: '',
+      iconSize:   [32, 32],
+      iconAnchor: [16, 16],
+    });
+    pin = L.marker([lat, lng], { icon: icon }).addTo(coordMap);
+    latInput.value = lat.toFixed(6);
+    lngInput.value = lng.toFixed(6);
+  }
+
+  // Place pin on existing values
+  if (latInput.value && lngInput.value) placePin(defaultLat, defaultLng);
+
+  coordMap.on('click', function (e) {
+    placePin(e.latlng.lat, e.latlng.lng);
+  });
+
+  // Sync manual input → map
+  [latInput, lngInput].forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      const lat = parseFloat(latInput.value);
+      const lng = parseFloat(lngInput.value);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        coordMap.setView([lat, lng], 14);
+        placePin(lat, lng);
+      }
+    });
+  });
+
+  // ── Client-side validation ────────────────────────────────
+  const form      = document.getElementById('reg-form');
+  const submitBtn = document.getElementById('submit-btn');
+  const btnText   = document.getElementById('btn-text');
+  const spinner   = document.getElementById('btn-spinner');
+
+  function showError(id, show) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('visible', show);
+  }
+  function markField(id, invalid) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('is-invalid', invalid);
+  }
+
+  form && form.addEventListener('submit', function (e) {
+    let valid = true;
+
+    // Hospital name
+    const hn = document.getElementById('hospital_name');
+    const hnInvalid = !hn || !hn.value.trim();
+    markField('hospital_name', hnInvalid); showError('hosp_name_error', hnInvalid);
+    if (hnInvalid) valid = false;
+
+    // Registration number
+    const rn = document.getElementById('registration_number');
+    const rnInvalid = !rn || !rn.value.trim();
+    markField('registration_number', rnInvalid); showError('reg_num_error', rnInvalid);
+    if (rnInvalid) valid = false;
+
+    // District
+    const dist = document.getElementById('district');
+    const distInvalid = !dist || !dist.value;
+    markField('district', distInvalid); showError('district_error', distInvalid);
+    if (distInvalid) valid = false;
+
+    // Phone
+    const ph = document.getElementById('phone');
+    const phoneInvalid = !ph || !/^[+]?[0-9\s\-]{7,15}$/.test(ph.value.trim());
+    markField('phone', phoneInvalid); showError('phone_error', phoneInvalid);
+    if (phoneInvalid) valid = false;
+
+    // Email
+    const em = document.getElementById('email');
+    const emailInvalid = !em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim());
+    markField('email', emailInvalid); showError('email_error', emailInvalid);
+    if (emailInvalid) valid = false;
+
+    // Address
+    const addr = document.getElementById('address');
+    const addrInvalid = !addr || !addr.value.trim();
+    markField('address', addrInvalid); showError('address_error', addrInvalid);
+    if (addrInvalid) valid = false;
+
+    // Coordinates (now required)
+      const lat = parseFloat(latInput.value);
+      const lng = parseFloat(lngInput.value);
+      const latMissing = !latInput.value.trim();
+      const lngMissing = !lngInput.value.trim();
+      const latInvalid = latMissing || isNaN(lat) || lat < -90 || lat > 90;
+      const lngInvalid = lngMissing || isNaN(lng) || lng < -180 || lng > 180;
+      markField('latitude', latInvalid); showError('lat_error', latInvalid);
+      markField('longitude', lngInvalid); showError('lng_error', lngInvalid);
+      if (latInvalid || lngInvalid) valid = false;
+
+    if (!valid) {
+      e.preventDefault();
+      const first = form.querySelector('.is-invalid');
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    // Prevent double-submit
+    submitBtn.disabled     = true;
+    btnText.style.display  = 'none';
+    spinner.style.display  = 'inline-flex';
+  });
+
+})();
+
+const locBtn = document.getElementById('use-my-location-btn');
+if (locBtn && navigator.geolocation) {
+  locBtn.addEventListener('click', function () {
+    locBtn.disabled = true;
+    locBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Locating…';
+
+    navigator.geolocation.getCurrentPosition(
+      function (position) {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        coordMap.setView([lat, lng], 15);
+        placePin(lat, lng);
+        locBtn.disabled = false;
+        locBtn.innerHTML = '<i class="bi bi-geo-alt"></i> Use My Current Location';
+      },
+      function (error) {
+        alert('Could not get your location. Please click on the map instead.');
+        locBtn.disabled = false;
+        locBtn.innerHTML = '<i class="bi bi-geo-alt"></i> Use My Current Location';
+      }
+    );
+  });
+}
+</script>
+
+
+{% endblock %}

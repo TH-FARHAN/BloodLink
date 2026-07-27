@@ -1,0 +1,1273 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}BloodLink — One Drop. Many Lives. One Kerala.{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ════════════════════════════════════════════
+   BLOODLINK HOME — PREMIUM REDESIGN
+   ════════════════════════════════════════════ */
+
+/* ── HERO ── */
+.hero-wrap {
+    min-height: 100vh;
+    background: var(--bg-primary);
+    display: flex;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    padding: 2rem 0 2rem;
+}
+
+/* Animated mesh gradient */
+.hero-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 70% 70% at 80% 40%, rgba(229,57,53,0.09) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 60% at 10% 60%, rgba(229,57,53,0.05) 0%, transparent 50%),
+        radial-gradient(ellipse 40% 40% at 50% 10%, rgba(59,130,246,0.04) 0%, transparent 50%);
+    animation: bg-breathe 8s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+/* Subtle grid */
+.hero-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(229,57,53,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(229,57,53,0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 20%, transparent 80%);
+    pointer-events: none;
+}
+
+@keyframes bg-breathe {
+    0%   { opacity: 0.6; transform: scale(1); }
+    100% { opacity: 1;   transform: scale(1.05); }
+}
+
+/* ── ANIMATIONS ── */
+@keyframes float-up {
+    from { opacity:0; transform:translateY(36px); }
+    to   { opacity:1; transform:translateY(0); }
+}
+@keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position:  200% center; }
+}
+@keyframes pulse-ring {
+    0%   { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes float-y {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(-18px); }
+}
+@keyframes drop-fall {
+    0%   { transform: translateY(-10px) scale(0.8); opacity: 0; }
+    30%  { opacity: 0.7; }
+    100% { transform: translateY(120px) scale(1.1); opacity: 0; }
+}
+@keyframes scroll-x {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+}
+@keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+@keyframes spin-rev {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(-360deg); }
+}
+@keyframes ecg-draw {
+    0%   { stroke-dashoffset: 1200; }
+    100% { stroke-dashoffset: 0; }
+}
+@keyframes glow-pulse {
+    0%,100% { box-shadow: 0 0 20px rgba(229,57,53,0.2); }
+    50%     { box-shadow: 0 0 50px rgba(229,57,53,0.5), 0 0 80px rgba(229,57,53,0.15); }
+}
+@keyframes count-pop {
+    0%   { transform: scale(0.5); opacity: 0; }
+    70%  { transform: scale(1.1); }
+    100% { transform: scale(1);   opacity: 1; }
+}
+
+.anim-1 { animation: float-up .7s ease forwards .1s; opacity:0; }
+.anim-2 { animation: float-up .7s ease forwards .3s; opacity:0; }
+.anim-3 { animation: float-up .7s ease forwards .5s; opacity:0; }
+.anim-4 { animation: float-up .7s ease forwards .7s; opacity:0; }
+.anim-5 { animation: float-up .7s ease forwards .9s; opacity:0; }
+
+/* ── LIVE BADGE ── */
+.live-badge {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: rgba(229,57,53,0.1);
+    border: 1px solid rgba(229,57,53,0.28);
+    border-radius: 50px; padding: .3rem 1rem;
+    margin-bottom: 1.5rem;
+}
+.live-dot {
+    width:8px; height:8px;
+    background:#E53935; border-radius:50%;
+    position:relative;
+}
+.live-dot::after {
+    content:''; position:absolute; inset:-5px; border-radius:50%;
+    background:rgba(229,57,53,0.35);
+    animation: pulse-ring 1.5s ease-out infinite;
+}
+
+/* ── HERO TITLE ── */
+.hero-title {
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(3rem, 5.5vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1.08;
+    color: #fff;
+    margin-bottom: 1.25rem;
+    letter-spacing: -1px;
+}
+.hero-title .highlight {
+    background: linear-gradient(135deg,#E53935 0%,#FF5252 45%,#FFCDD2 50%,#FF5252 55%,#E53935 100%);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 3s linear infinite;
+}
+
+/* ── STAT CARDS ── */
+.stat-card {
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px; padding: 1rem;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    transition: all .3s;
+}
+.stat-card:hover {
+    background: rgba(229,57,53,0.09);
+    border-color: rgba(229,57,53,0.3);
+    transform: translateY(-5px);
+}
+.stat-num {
+    font-family: 'Poppins', sans-serif;
+    font-size: 1.65rem; font-weight: 800;
+    color: #FF5252; line-height: 1;
+}
+.stat-lbl {
+    font-size: .67rem; color: rgba(255,255,255,0.45);
+    text-transform: uppercase; letter-spacing: .07em;
+    margin-top: .2rem;
+}
+
+/* ── LOTTIE ── */
+
+/* Orbit rings */
+.orbit-ring {
+    position: absolute; border-radius: 50%;
+    border: 1px dashed rgba(229,57,53,0.2);
+    pointer-events: none;
+}
+
+/* ── SIDE PANEL ── */
+.side-panel {
+    background: rgba(13,27,46,0.9);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 22px; padding: 1.5rem;
+    backdrop-filter: blur(24px);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+}
+
+/* ── SOS BUTTON ── */
+.btn-sos {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .875rem 2rem;
+    background: linear-gradient(135deg,#E53935,#b71c1c);
+    color: white; border: none; border-radius: 12px;
+    font-family: 'Poppins',sans-serif; font-weight:700;
+    font-size: 1rem; text-decoration: none; cursor: pointer;
+    position: relative; overflow: hidden; transition: all .3s;
+    box-shadow: 0 6px 24px rgba(229,57,53,0.4);
+    animation: glow-pulse 2.5s ease-in-out infinite;
+}
+.btn-sos:hover { transform:translateY(-3px); color:white; }
+.btn-sos::after {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,0.12) 50%,transparent 70%);
+    transform:translateX(-100%); transition:transform .5s;
+}
+.btn-sos:hover::after { transform:translateX(100%); }
+
+/* ── ECG LINE ── */
+.ecg-line {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    animation: ecg-draw 4s ease forwards infinite;
+}
+
+/* ── BLOOD STRIP ── */
+.blood-strip {
+    background: linear-gradient(90deg, var(--bg-card), rgba(229,57,53,0.04), var(--bg-card));
+    border-top: 1px solid rgba(229,57,53,0.1);
+    border-bottom: 1px solid rgba(229,57,53,0.1);
+    padding: 1rem 0; overflow: hidden;
+}
+.blood-strip-inner {
+    display: flex; gap: 1.5rem; align-items: center;
+    animation: scroll-x 22s linear infinite; white-space: nowrap;
+}
+
+/* ── SECTION ── */
+.bl-section { padding: 5.5rem 0; }
+.section-badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: rgba(229,57,53,0.08);
+    border: 1px solid rgba(229,57,53,0.2);
+    color: #FF5252; padding: .28rem .875rem;
+    border-radius: 50px; font-size: .72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .08em;
+    margin-bottom: .875rem;
+}
+.section-title {
+    font-family: 'Poppins',sans-serif;
+    font-size: clamp(1.75rem,3vw,2.5rem);
+    font-weight: 800; color: #fff;
+    margin-bottom: .75rem; line-height: 1.2;
+}
+.section-title span { color: #FF5252; }
+
+/* ── STEP CARDS ── */
+.step-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 20px; padding: 2rem;
+    text-align: center; transition: all .35s;
+    position: relative; overflow: hidden; height: 100%;
+}
+.step-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg,transparent,#E53935,transparent);
+    transform: scaleX(0); transition: transform .35s;
+}
+.step-card:hover { transform: translateY(-8px); border-color: rgba(229,57,53,0.2); }
+.step-card:hover::before { transform: scaleX(1); }
+.step-num {
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg,#E53935,#c62828);
+    border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-family: 'Poppins',sans-serif;
+    font-size: 1.4rem; font-weight: 800; color: white;
+    margin: 0 auto 1.25rem;
+    box-shadow: 0 8px 24px rgba(229,57,53,0.4);
+}
+
+/* ── FEATURE CARDS ── */
+.feat-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 18px; padding: 1.75rem;
+    height: 100%; transition: all .35s;
+    position: relative; overflow: hidden;
+}
+.feat-card::after {
+    content: ''; position: absolute;
+    bottom: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg,transparent,#E53935,transparent);
+    transform: scaleX(0); transition: transform .35s;
+}
+.feat-card:hover {
+    border-color: rgba(229,57,53,0.2);
+    transform: translateY(-6px);
+    box-shadow: 0 28px 60px rgba(0,0,0,0.3);
+}
+.feat-card:hover::after { transform: scaleX(1); }
+.feat-icon {
+    width: 52px; height: 52px;
+    background: rgba(229,57,53,0.1);
+    border: 1px solid rgba(229,57,53,0.15);
+    border-radius: 14px;
+    display: flex; align-items: center;
+    justify-content: center; font-size: 1.4rem;
+    margin-bottom: 1.25rem;
+    transition: transform .3s;
+}
+.feat-card:hover .feat-icon { transform: scale(1.1) rotate(5deg); }
+
+/* ── SCROLL REVEAL ── */
+.reveal   { opacity:0; transform:translateY(28px); transition:all .65s ease; }
+.reveal-l { opacity:0; transform:translateX(-28px); transition:all .65s ease; }
+.reveal-r { opacity:0; transform:translateX(28px);  transition:all .65s ease; }
+.reveal.on, .reveal-l.on, .reveal-r.on { opacity:1; transform:none; }
+
+/* ── EMERGENCY BAND ── */
+.emer-band {
+    background: linear-gradient(135deg,#8b0000,#E53935,#b71c1c);
+    background-size: 200% 200%;
+    animation: bg-breathe 4s ease infinite alternate;
+    padding: 1.5rem 0;
+}
+
+/* ── TRUST STRIP ── */
+.trust-item {
+    display: flex; align-items: center; gap: .625rem;
+    padding: .75rem 1.25rem;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+}
+
+/* ── FALLING DROPS ── */
+.drops-bg {
+    position: absolute; inset: 0;
+    pointer-events: none; overflow: hidden; z-index: 1;
+}
+.drop {
+    position: absolute; font-size: 1rem;
+    animation: drop-fall linear infinite; opacity: 0;
+}
+
+/* ── HEARTBEAT SVG ── */
+.heartbeat-svg {
+    transform-origin: center;
+    animation: heartbeat 1.2s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+    0%   { transform: scale(1);    opacity: 0.8; }
+    14%  { transform: scale(1.2);  opacity: 1;   }
+    28%  { transform: scale(1);    opacity: 0.8; }
+    42%  { transform: scale(1.12); opacity: 0.95;}
+    60%  { transform: scale(1);    opacity: 0.8; }
+    100% { transform: scale(1);    opacity: 0.8; }
+}
+
+.heart-glow-layer {
+    animation: heartbeat-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+    0%   { transform: scale(1); }
+    14%  { transform: scale(1.18); }
+    28%  { transform: scale(1); }
+    42%  { transform: scale(1.1); }
+    60%  { transform: scale(1); }
+    100% { transform: scale(1); }
+}
+
+@keyframes heartbeat-glow {
+    0%   { opacity: 0.6; }
+    14%  { opacity: 1; }
+    28%  { opacity: 0.6; }
+    42%  { opacity: 0.9; }
+    60%  { opacity: 0.6; }
+    100% { opacity: 0.6; }
+}
+
+/* ── FLOATING NOTIFICATION ── */
+.float-notif {
+    position: absolute;
+    background: rgba(13,27,46,0.95);
+    border: 1px solid rgba(229,57,53,0.3);
+    border-radius: 14px; padding: .625rem 1rem;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    white-space: nowrap; z-index: 4;
+    animation: float-y 4s ease-in-out infinite;
+}
+
+/* ── VIDEO-LIKE LOTTIE SECTION ── */
+.video-section {
+    background: linear-gradient(180deg, var(--bg-primary) 0%, rgba(229,57,53,0.04) 50%, var(--bg-primary) 100%);
+    border-top: 1px solid rgba(229,57,53,0.08);
+    border-bottom: 1px solid rgba(229,57,53,0.08);
+    padding: 5rem 0;
+    position: relative;
+    overflow: hidden;
+}
+.video-section::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(229,57,53,0.06) 0%, transparent 70%);
+    animation: bg-breathe 5s ease infinite alternate;
+}
+
+/* ── BLOOD TYPE GRID ── */
+.blood-type-cell {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 1rem;
+    text-align: center; transition: all .3s;
+    cursor: default;
+}
+.blood-type-cell:hover {
+    background: rgba(229,57,53,0.08);
+    border-color: rgba(229,57,53,0.3);
+    transform: scale(1.05);
+}
+.blood-type-label {
+    font-family: 'Poppins',sans-serif;
+    font-size: 1.5rem; font-weight: 800; color: #FF5252;
+    line-height: 1;
+}
+.blood-type-count {
+    font-size: .7rem; color: rgba(255,255,255,0.45);
+    margin-top: .2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════════════════════════════════
+     HERO SECTION
+══════════════════════════════════════════ -->
+<section class="hero-wrap">
+    <!-- Falling drops -->
+    <div class="drops-bg" id="drops"></div>
+
+    <div class="container" style="position:relative;z-index:2;
+                                   padding-top:1rem;padding-bottom:2rem;">
+        <div class="row g-4 align-items-start">
+
+            <!-- ══ LEFT: Text + Stats ══ -->
+            <div class="col-lg-5">
+                <div class="live-badge anim-1">
+                    <div class="live-dot"></div>
+                    <span style="font-size:.73rem;font-weight:600;
+                                 color:#FF5252;letter-spacing:.5px;">
+                        LIVE — Kerala Blood Network
+                    </span>
+                </div>
+
+                <h1 class="hero-title anim-2">
+                    One Drop.<br>Many Lives.<br>
+                    <span class="highlight">One Keralam.</span>
+                </h1>
+
+                <p class="anim-3"
+                   style="color:rgba(255,255,255,0.6);font-size:1rem;
+                          line-height:1.8;margin-bottom:1.75rem;max-width:440px;">
+                    BloodLink connects donors, hospitals and blood banks
+                    across Kerala to save lives in real time.
+                    Smart matching. Instant alerts. Zero delay.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 anim-4">
+                    <a href="{% url 'accounts:register' %}" class="btn-bl-primary"
+                       style="padding:.8rem 1.75rem;font-size:.95rem;">
+                        <i class="bi bi-droplet-fill"></i> Find Blood
+                    </a>
+                    <a href="{% url 'emergency:sos' %}" class="btn-sos">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        Blood SOS
+                    </a>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="row g-2 mt-3 anim-5">
+                    <div class="col-6 col-sm-3">
+                        <div class="stat-card">
+                            <div class="stat-num"
+                                 data-count="{{ stats.total_donors }}">
+                                0
+                            </div>
+                            <div class="stat-lbl">Donors</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="stat-card">
+                            <div class="stat-num"
+                                 data-count="{{ stats.units_available }}">
+                                0
+                            </div>
+                            <div class="stat-lbl">Units</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="stat-card">
+                            <div class="stat-num"
+                                 data-count="{{ stats.requests_fulfilled }}">
+                                0
+                            </div>
+                            <div class="stat-lbl">Fulfilled</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="stat-card">
+                            <div class="stat-num"
+                                 data-count="{{ stats.lives_impacted }}">
+                                0
+                            </div>
+                            <div class="stat-lbl">Lives</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ CENTER: Lottie + Orbit ══ -->
+            <div class="col-lg-3 d-none d-lg-flex
+             justify-content-center align-items-center" 
+             style="position:relative;min-height:400px;">
+
+                <!-- Floating notifications — real recent activity when available -->
+                {% if recent_sos %}
+                    {% for sos in recent_sos %}
+                    <div class="float-notif" style="position:absolute;
+                         {% cycle 'top:10px;left:-20px;' 'top:80px;right:-40px;' 'top:155px;left:-30px;' 'bottom:80px;right:-35px;' 'bottom:20px;left:-20px;' %}
+                         {% cycle 'animation-delay:0s;' 'animation-delay:1.5s;' 'animation-delay:3s;' 'animation-delay:4.5s;' 'animation-delay:6s;' %}">
+                        <a href="{% url 'emergency:active' %}" style="text-decoration:none;">
+                            <span style="font-size:.72rem;font-weight:600;
+                                {% if sos.status == 'fulfilled' %}color:#22C55E;{% elif sos.status == 'matched' %}color:#38BDF8;{% else %}color:#FF5252;{% endif %}">
+                                {% if sos.status == 'fulfilled' %}✅ Fulfilled{% elif sos.status == 'matched' %}🔗 Matched{% else %}🚨 SOS{% endif %}
+                                — {{ sos.blood_group }} · {{ sos.district|title }}
+                            </span>
+                        </a>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <!-- No SOS activity yet — honest generic prompts instead of fake events -->
+                <div class="float-notif" style="position:absolute;top:10px;left:-20px;animation-delay:0s;">
+                    <a href="{% url 'accounts:register' %}" style="text-decoration:none;">
+                        <span style="font-size:.72rem;font-weight:600;color:#22C55E;">
+                            🩸 Register as a donor
+                        </span>
+                    </a>
+                </div>
+                <div class="float-notif" style="position:absolute;top:80px;right:-40px;animation-delay:1.5s;">
+                    <a href="{% url 'emergency:sos' %}" style="text-decoration:none;">
+                        <span style="font-size:.72rem;font-weight:600;color:#FF5252;">
+                            🚨 Raise a Blood SOS
+                        </span>
+                    </a>
+                </div>
+                <div class="float-notif" style="position:absolute;top:155px;left:-30px;animation-delay:3s;">
+                    <a href="{% url 'hospital:create_request' %}" style="text-decoration:none;">
+                        <span style="font-size:.72rem;font-weight:600;color:#FACC15;">
+                            🏥 Hospitals can request blood
+                        </span>
+                    </a>
+                </div>
+                <div class="float-notif" style="position:absolute;bottom:80px;right:-35px;animation-delay:4.5s;">
+                    <a href="{% url 'core:facilities' %}" style="text-decoration:none;">
+                        <span style="font-size:.72rem;font-weight:600;color:#38BDF8;">
+                            🗺️ Find facilities near you
+                        </span>
+                    </a>
+                </div>
+                <div class="float-notif" style="position:absolute;bottom:20px;left:-20px;animation-delay:6s;">
+                    <a href="{% url 'accounts:register' %}" style="text-decoration:none;">
+                        <span style="font-size:.72rem;font-weight:600;color:#FB923C;">
+                            🩸 Every district needs donors
+                        </span>
+                    </a>
+                </div>
+                {% endif %}
+            
+                <!-- Orbit rings -->
+                <div class="orbit-ring"
+                     style="position:absolute;width:320px;height:320px;
+                            border-radius:50%;
+                            border:1px dashed rgba(229,57,53,0.2);
+                            animation:spin-slow 25s linear infinite;
+                            top:50%;left:50%;
+                            transform:translate(-50%,-50%);">
+                </div>
+                <div class="orbit-ring"
+                     style="position:absolute;width:260px;height:260px;
+                            border-radius:50%;
+                            border:1px dashed rgba(229,57,53,0.1);
+                            animation:spin-rev 18s linear infinite;
+                            top:50%;left:50%;
+                            transform:translate(-50%,-50%);">
+                </div>
+            
+                <!-- Heartbeat SVG center -->
+                <div class="lottie-wrap" style="position:relative;z-index:2;display:flex;align-items:center;justify-content:center;">
+                    <div class="heart-glow-wrap" style="position:absolute;width:360px;height:360px;top:50%;left:50%;transform:translate(-50%,-50%);z-index:0;display:flex;align-items:center;justify-content:center;">
+                        <svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg"
+                             class="heartbeat-svg"
+                             style="width:300px;height:300px;">
+                            <defs>
+                                <radialGradient id="hGrad" cx="50%" cy="45%" r="55%">
+                                    <stop offset="0%" stop-color="rgba(229,57,53,0.35)"/>
+                                    <stop offset="60%" stop-color="rgba(229,57,53,0.1)"/>
+                                    <stop offset="100%" stop-color="rgba(229,57,53,0)"/>
+                                </radialGradient>
+                                <filter id="heartGlow" x="-50%" y="-50%" width="200%" height="200%">
+                                    <feGaussianBlur stdDeviation="5" result="blur"/>
+                                    <feMerge>
+                                        <feMergeNode in="blur"/>
+                                        <feMergeNode in="blur"/>
+                                        <feMergeNode in="blur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                            </defs>
+                        
+                            <!-- Just glow fill, no outline — exactly like circle glow -->
+                            <path d="M50 85 C50 85 5 55 5 28 C5 12 16 3 28 3 C37 3 45 8 50 16 C55 8 63 3 72 3 C84 3 95 12 95 28 C95 55 50 85 50 85Z"
+                                  fill="url(#hGrad)"
+                                  filter="url(#heartGlow)"
+                                  class="heart-glow-layer"/>
+                        </svg>
+                    </div>
+                </div>
+            
+            </div>
+
+            <!-- ══ RIGHT: Quick Access Cards ══ -->
+            <div class="col-lg-4" id="find-blood">
+                <div class="d-flex flex-column gap-2 anim-3">
+
+                    <!-- Find Blood Search -->
+                    <div style="background:linear-gradient(135deg,
+                                    rgba(229,57,53,0.12),
+                                    rgba(19,34,56,0.95));
+                                border:1px solid rgba(229,57,53,0.25);
+                                border-radius:18px;padding:1.25rem;
+                                backdrop-filter:blur(20px);
+                                position:relative;overflow:hidden;">
+                        <div style="position:absolute;top:-30px;right:-30px;
+                                    width:90px;height:90px;
+                                    background:rgba(229,57,53,0.15);
+                                    border-radius:50%;filter:blur(18px);"></div>
+                        <div style="display:flex;align-items:center;
+                                    gap:.6rem;margin-bottom:.875rem;">
+                            <div style="width:30px;height:30px;
+                                        background:var(--red-primary);
+                                        border-radius:7px;display:flex;
+                                        align-items:center;justify-content:center;
+                                        font-size:.9rem;">🩸</div>
+                            <div style="font-family:'Poppins',sans-serif;
+                                        font-weight:700;font-size:.875rem;">
+                                Find Blood Donation Facilities
+                            </div>
+                        </div>
+                        <a href="{% url 'core:facilities' %}" class="btn-bl-primary w-100"
+   style="justify-content:center;padding:.6rem;
+          font-size:.85rem;text-decoration:none;
+          background:linear-gradient(135deg,#E53935,#c62828);">
+    <i class="bi bi-search"></i> Search Now
+</a>
+                    </div>
+
+                   <!-- Blood Compatibility Tool -->
+                <div style="background:rgba(19,34,56,0.9);
+                            border:1px solid rgba(255,255,255,0.07);
+                            border-radius:18px;padding:1rem;
+                            backdrop-filter:blur(20px);">
+                    <div style="font-family:'Poppins',sans-serif;
+                                font-weight:700;font-size:.82rem;
+                                margin-bottom:.75rem;">
+                        🧬 Blood Compatibility
+                    </div>
+                
+                    <!-- Blood Group Selector -->
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin-bottom:.75rem;">
+                        {% for bg in blood_groups %}
+                        <button onclick="checkCompat('{{ bg }}')"
+                                id="bg-btn-{{ bg|slugify }}"
+                                style="background:rgba(255,255,255,0.04);
+                                       border:1px solid rgba(255,255,255,0.1);
+                                       border-radius:8px;padding:.35rem .2rem;
+                                       color:var(--text-muted);font-size:.72rem;
+                                       font-weight:600;cursor:pointer;
+                                       transition:all .2s;">
+                            {{ bg }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                
+                    <!-- Result -->
+                    <div id="compat-result" style="display:none;">
+                        <div style="margin-bottom:.5rem;">
+                            <div style="font-size:.68rem;color:var(--text-muted);
+                                        text-transform:uppercase;letter-spacing:.5px;
+                                        margin-bottom:.3rem;">✅ Can Donate To</div>
+                            <div id="donate-to" style="font-size:.72rem;color:#22C55E;
+                                                       font-weight:600;line-height:1.8;"></div>
+                        </div>
+                        <div>
+                            <div style="font-size:.68rem;color:var(--text-muted);
+                                        text-transform:uppercase;letter-spacing:.5px;
+                                        margin-bottom:.3rem;">💉 Can Receive From</div>
+                            <div id="receive-from" style="font-size:.72rem;color:#3B82F6;
+                                                          font-weight:600;line-height:1.8;"></div>
+                        </div>
+                    </div>
+
+    <!-- Placeholder -->
+    <div id="compat-placeholder"
+         style="text-align:center;padding:.75rem 0;
+                font-size:.75rem;color:var(--text-muted);">
+        👆 Select your blood group
+    </div>
+</div>
+
+                   <!-- Share BloodLink -->
+                        <div style="background:rgba(19,34,56,0.9);
+                                    border:1px solid rgba(255,255,255,0.07);
+                                    border-radius:18px;padding:1rem;
+                                    backdrop-filter:blur(20px);text-align:center;">
+                            <div style="font-family:'Poppins',sans-serif;
+                                        font-weight:700;font-size:.82rem;
+                                        margin-bottom:.25rem;">
+                                📱 Share BloodLink
+                            </div>
+                            <div style="font-size:.68rem;color:var(--text-muted);margin-bottom:.85rem;">
+                                Scan or share — someone might need it today
+                            </div>
+                        
+                            <!-- QR Code -->
+                            <div style="display:inline-block;
+                                        background:#fff;
+                                        border-radius:14px;
+                                        padding:10px;
+                                        margin-bottom:.85rem;">
+                                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data={{ site_url }}&color=E53935&bgcolor=ffffff"                                     alt="BloodLink QR"
+                                     style="width:130px;height:130px;display:block;border-radius:6px;">
+                            </div>
+                        
+                            <!-- Share buttons -->
+                            <div style="display:flex;gap:.5rem;justify-content:center;">
+                                <a href="https://wa.me/?text=🩸 BloodLink Kerala — Find blood fast across all 14 districts. {{ site_url }}"
+                                   target="_blank"
+                                   style="display:inline-flex;align-items:center;gap:.35rem;
+                                          background:rgba(37,211,102,.12);
+                                          border:1px solid rgba(37,211,102,.3);
+                                          color:#25D366;border-radius:50px;
+                                          padding:.4rem .85rem;font-size:.72rem;
+                                          font-weight:600;text-decoration:none;
+                                          transition:all .2s;"
+                                   onmouseover="this.style.background='rgba(37,211,102,.22)'"
+                                   onmouseout="this.style.background='rgba(37,211,102,.12)'">
+                                    <i class="bi bi-whatsapp"></i> WhatsApp
+                                </a>
+                                            <button onclick="navigator.clipboard.writeText('{{ site_url }}');this.innerHTML='<i class=\'bi bi-check-lg\'></i> Copied!';setTimeout(()=>this.innerHTML='<i class=\'bi bi-link-45deg\'></i> Copy Link',2000)"                                        style="display:inline-flex;align-items:center;gap:.35rem;
+                                               background:rgba(229,57,53,.12);
+                                               border:1px solid rgba(229,57,53,.3);
+                                               color:#FF5252;border-radius:50px;
+                                               padding:.4rem .85rem;font-size:.72rem;
+                                               font-weight:600;cursor:pointer;
+                                               transition:all .2s;"
+                                        onmouseover="this.style.background='rgba(229,57,53,.22)'"
+                                        onmouseout="this.style.background='rgba(229,57,53,.12)'">
+                                    <i class="bi bi-link-45deg"></i> Copy Link
+                                </button>
+                            </div>
+                        </div>
+
+                    <!-- SOS Trigger -->
+                    <a href="{% url 'emergency:sos' %}"
+                       style="display:block;
+                              background:linear-gradient(135deg,#b71c1c,#E53935);
+                              border:1px solid rgba(229,57,53,0.4);
+                              border-radius:18px;padding:1rem;
+                              text-decoration:none;
+                              position:relative;overflow:hidden;
+                              transition:all 0.3s;"
+                       onmouseover="this.style.transform='translateY(-3px)';
+                                    this.style.boxShadow='0 16px 40px rgba(229,57,53,0.4)'"
+                       onmouseout="this.style.transform='';
+                                   this.style.boxShadow=''">
+                        <div style="position:absolute;top:50%;left:18px;
+                                    transform:translateY(-50%);
+                                    width:44px;height:44px;">
+                            <div style="position:absolute;inset:0;
+                                        border-radius:50%;
+                                        border:2px solid rgba(255,255,255,0.3);
+                                        animation:pulse-ring 1.5s infinite;">
+                            </div>
+                            <div style="position:absolute;inset:0;
+                                        border-radius:50%;
+                                        border:2px solid rgba(255,255,255,0.15);
+                                        animation:pulse-ring 1.5s infinite .5s;">
+                            </div>
+                            <div style="width:44px;height:44px;
+                                        border-radius:50%;
+                                        background:rgba(255,255,255,0.15);
+                                        display:flex;align-items:center;
+                                        justify-content:center;font-size:1.2rem;">
+                                🚨
+                            </div>
+                        </div>
+                        <div style="margin-left:64px;">
+                            <div style="font-family:'Poppins',sans-serif;
+                                        font-weight:800;font-size:.95rem;
+                                        color:white;">
+                                Blood SOS
+                            </div>
+                            <div style="font-size:.68rem;
+                                        color:rgba(255,255,255,0.75);
+                                        margin-top:.1rem;">
+                                Every second counts · Tap to trigger
+                            </div>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+<!-- ══════════════════════════════════════════
+     BLOOD AVAILABILITY STRIP (Auto-scroll)
+══════════════════════════════════════════ -->
+<div class="blood-strip">
+    <div style="overflow:hidden;">
+        <div class="blood-strip-inner">
+            {% if blood_stocks %}
+                {% for stock in blood_stocks %}
+                <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">
+                    <span class="bl-blood-badge">{{ stock.blood_group }}</span>
+                    <span style="font-size:.78rem;color:var(--text-muted);">
+                        {{ stock.units_available|floatformat:0 }} Units
+                    </span>
+                </div>
+                <span style="color:rgba(229,57,53,0.3);flex-shrink:0;">·</span>
+                {% endfor %}
+                {% for stock in blood_stocks %}
+                <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">
+                    <span class="bl-blood-badge">{{ stock.blood_group }}</span>
+                    <span style="font-size:.78rem;color:var(--text-muted);">
+                        {{ stock.units_available|floatformat:0 }} Units
+                    </span>
+                </div>
+                <span style="color:rgba(229,57,53,0.3);flex-shrink:0;">·</span>
+                {% endfor %}
+            {% else %}
+                {% for bg in blood_groups %}
+                <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">
+                    <span class="bl-blood-badge">{{ bg }}</span>
+                    <span style="font-size:.78rem;color:var(--text-muted);">— Units</span>
+                </div>
+                <span style="color:rgba(229,57,53,0.3);flex-shrink:0;">·</span>
+                {% endfor %}
+                {% for bg in blood_groups %}
+                <div style="display:flex;align-items:center;gap:.5rem;flex-shrink:0;">
+                    <span class="bl-blood-badge">{{ bg }}</span>
+                    <span style="font-size:.78rem;color:var(--text-muted);">— Units</span>
+                </div>
+                <span style="color:rgba(229,57,53,0.3);flex-shrink:0;">·</span>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ANIMATED VIDEO SECTION — ECG + Lottie
+══════════════════════════════════════════ -->
+<section class="video-section">
+    <div class="container" style="position:relative;z-index:1;">
+        <div class="row align-items-center g-5">
+
+            <!-- Left: ECG + Stats -->
+            <div class="col-lg-6 reveal-l">
+                <div class="section-badge">
+                    <i class="bi bi-heart-pulse"></i> Live Network
+                </div>
+                <h2 class="section-title">
+                    Kerala's Blood Network<br>
+                    <span>Beats in Real Time</span>
+                </h2>
+                <p style="color:var(--text-muted);font-size:.9rem;line-height:1.8;margin-bottom:2rem;">
+                    Every donation tracked. Every emergency matched instantly.
+                    14 districts. Thousands of lives. One platform.
+                </p>
+
+                <!-- ECG SVG -->
+                <div style="background:rgba(255,255,255,0.03);
+                            border:1px solid rgba(229,57,53,0.12);
+                            border-radius:16px;padding:1.25rem;margin-bottom:1.5rem;">
+                    <div style="font-size:.72rem;color:var(--text-muted);
+                                margin-bottom:.75rem;letter-spacing:.5px;">
+                        ❤️ BLOOD NETWORK PULSE
+                    </div>
+                    <svg viewBox="0 0 700 70" style="width:100%;height:70px;">
+                        <path class="ecg-line"
+                              d="M0,35 L60,35 L75,35 L82,8 L90,62 L98,15 L106,50 L114,35
+                                 L180,35 L240,35 L248,8 L256,62 L264,15 L272,50 L280,35
+                                 L350,35 L420,35 L428,8 L436,62 L444,15 L452,50 L460,35
+                                 L530,35 L600,35 L608,8 L616,62 L624,15 L632,50 L640,35
+                                 L700,35"
+                              fill="none" stroke="#E53935" stroke-width="2.5"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M0,35 L60,35 L75,35 L82,8 L90,62 L98,15 L106,50 L114,35
+                                 L180,35 L240,35 L248,8 L256,62 L264,15 L272,50 L280,35
+                                 L350,35 L420,35 L428,8 L436,62 L444,15 L452,50 L460,35
+                                 L530,35 L600,35 L608,8 L616,62 L624,15 L632,50 L640,35
+                                 L700,35"
+                              fill="none" stroke="rgba(229,57,53,0.25)" stroke-width="7"
+                              stroke-linecap="round" filter="blur(4px)"/>
+                    </svg>
+                </div>
+
+                <!-- Trust Items -->
+                <div class="d-flex flex-wrap gap-2">
+                    <div class="trust-item">
+                        <i class="bi bi-shield-check" style="color:#22C55E;"></i>
+                        <span style="font-size:.8rem;font-weight:600;">Verified Donors</span>
+                    </div>
+                    <div class="trust-item">
+                        <i class="bi bi-lightning-charge-fill" style="color:#F59E0B;"></i>
+                        <span style="font-size:.8rem;font-weight:600;">Instant Alerts</span>
+                    </div>
+                    <div class="trust-item">
+                        <i class="bi bi-lock-fill" style="color:#3B82F6;"></i>
+                        <span style="font-size:.8rem;font-weight:600;">100% Free</span>
+                    </div>
+                    <div class="trust-item">
+                        <i class="bi bi-geo-alt-fill" style="color:#E53935;"></i>
+                        <span style="font-size:.8rem;font-weight:600;">14 Districts</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Large Lottie + Blood Types -->
+            <div class="col-lg-6 reveal-r">
+                <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:1.5rem;">
+
+                    <!-- Large Lottie -->
+                    <div style="position:relative;">
+                        <div style="position:absolute;inset:-20px;border-radius:50%;
+                                    background:radial-gradient(circle,rgba(229,57,53,0.1) 0%,transparent 70%);
+                                    animation:glow-pulse 3s ease-in-out infinite;"></div>
+                        
+
+                        </div>
+                    </div>
+
+                    <!-- Blood Type Grid -->
+                    <div class="row g-2 w-100">
+                        {% if blood_stocks %}
+                            {% for stock in blood_stocks %}
+                            <div class="col-3">
+                                <div class="blood-type-cell">
+                                    <div class="blood-type-label">{{ stock.blood_group }}</div>
+                                    <div class="blood-type-count">{{ stock.units_available }} u</div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            {% for bg in blood_groups %}
+                            <div class="col-3">
+                                <div class="blood-type-cell">
+                                    <div class="blood-type-label">{{ bg }}</div>
+                                    <div class="blood-type-count">— u</div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     HOW IT WORKS
+══════════════════════════════════════════ -->
+<section class="bl-section">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <div class="section-badge"><i class="bi bi-info-circle"></i> How It Works</div>
+            <h2 class="section-title">Save a Life in <span>3 Simple Steps</span></h2>
+            <p style="color:var(--text-muted);font-size:.9rem;max-width:460px;margin:.5rem auto 0;">
+                From registration to saving a life — BloodLink makes it effortless.
+            </p>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-md-4 reveal">
+                <div class="step-card">
+                    <div class="step-num">1</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.6rem;">
+                        Register & Verify
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.875rem;line-height:1.75;margin:0;">
+                        Sign up as Donor, Hospital, or Blood Bank.
+                        Get verified and set up your profile instantly.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal" style="transition-delay:.15s;">
+                <div class="step-card">
+                    <div class="step-num">2</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.6rem;">
+                        Find or Request Blood
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.875rem;line-height:1.75;margin:0;">
+                        Search by blood group and district, or trigger
+                        an emergency SOS for instant smart matching.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal" style="transition-delay:.3s;">
+                <div class="step-card">
+                    <div class="step-num">3</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.6rem;">
+                        Save Lives Together
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.875rem;line-height:1.75;margin:0;">
+                        Track your donation journey, earn badges,
+                        and see your real-time impact across Kerala.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     FEATURES
+══════════════════════════════════════════ -->
+<section class="bl-section"
+         style="background:rgba(255,255,255,0.012);
+                border-top:1px solid rgba(255,255,255,0.04);
+                border-bottom:1px solid rgba(255,255,255,0.04);">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <div class="section-badge"><i class="bi bi-stars"></i> Features</div>
+            <h2 class="section-title">Everything to <span>Save Lives</span></h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4 reveal">
+                <div class="feat-card">
+                    <div class="feat-icon">🚨</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.5rem;">
+                        Blood SOS Network
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.85rem;line-height:1.7;margin:0;">
+                        One-click emergency request with smart donor
+                        matching by blood group, distance and availability.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal" style="transition-delay:.1s;">
+                <div class="feat-card">
+                    <div class="feat-icon">🗺️</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.5rem;">
+                        Kerala Live Map
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.85rem;line-height:1.7;margin:0;">
+                        Interactive map with live blood availability
+                        across all 14 districts, hospitals and blood banks.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal" style="transition-delay:.2s;">
+                <div class="feat-card">
+                    <div class="feat-icon">🪪</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.5rem;">
+                        Donor Passport
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.85rem;line-height:1.7;margin:0;">
+                        QR code digital ID with full donation history,
+                        achievement badges and reliability score.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal" style="transition-delay:.3s;">
+                <div class="feat-card">
+                    <div class="feat-icon">📊</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.5rem;">
+                        Live Analytics
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.85rem;line-height:1.7;margin:0;">
+                        Real-time analytics with donation trends,
+                        demand forecasting and community impact.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal" style="transition-delay:.4s;">
+                <div class="feat-card">
+                    <div class="feat-icon">🏥</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.5rem;">
+                        Hospital Network
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.85rem;line-height:1.7;margin:0;">
+                        Blood request management with inventory
+                        tracking and inter-hospital exchange network.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal" style="transition-delay:.5s;">
+                <div class="feat-card">
+                    <div class="feat-icon">📊</div>
+                    <h5 style="font-family:'Poppins',sans-serif;font-weight:700;margin-bottom:.5rem;">
+                        Demand Forecast
+                    </h5>
+                    <p style="color:var(--text-muted);font-size:.85rem;line-height:1.7;margin:0;">
+                        Tracks blood stock trends to flag districts
+                        running low, with recommended actions.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     EMERGENCY BAND
+══════════════════════════════════════════ -->
+<div class="emer-band reveal">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <div style="font-family:'Poppins',sans-serif;
+                            font-weight:800;font-size:1.2rem;color:white;">
+                    🚨 Blood Emergency? Every Second Counts.
+                </div>
+                <div style="font-size:.85rem;color:rgba(255,255,255,0.8);margin-top:.2rem;">
+                    Call {{ site_settings.emergency_hotline|default:"the number below" }} · Available 24×7 across Kerala
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'emergency:sos' %}"
+                   style="padding:.7rem 1.5rem;background:white;
+                          color:#E53935;border-radius:10px;
+                          font-family:'Poppins',sans-serif;font-weight:700;
+                          text-decoration:none;font-size:.875rem;transition:all .2s;"
+                   onmouseover="this.style.transform='translateY(-2px)'"
+                   onmouseout="this.style.transform=''">
+                    Trigger Blood SOS
+                </a>
+                <a href="tel:{{ site_settings.emergency_hotline|default:'8848272821' }}"
+                   style="padding:.7rem 1.5rem;background:rgba(255,255,255,0.15);
+                          color:white;border:1px solid rgba(255,255,255,0.3);
+                          border-radius:10px;font-family:'Poppins',sans-serif;
+                          font-weight:600;text-decoration:none;font-size:.875rem;">
+                    📞 Call Now
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+
+<script>
+
+const compatData = {
+    'A+':  { donate: ['A+','AB+'],           receive: ['A+','A-','O+','O-'] },
+    'A-':  { donate: ['A+','A-','AB+','AB-'],receive: ['A-','O-'] },
+    'B+':  { donate: ['B+','AB+'],           receive: ['B+','B-','O+','O-'] },
+    'B-':  { donate: ['B+','B-','AB+','AB-'],receive: ['B-','O-'] },
+    'AB+': { donate: ['AB+'],                receive: ['A+','A-','B+','B-','AB+','AB-','O+','O-'] },
+    'AB-': { donate: ['AB+','AB-'],          receive: ['A-','B-','AB-','O-'] },
+    'O+':  { donate: ['A+','B+','O+','AB+'], receive: ['O+','O-'] },
+    'O-':  { donate: ['A+','A-','B+','B-','AB+','AB-','O+','O-'], receive: ['O-'] },
+};
+
+function checkCompat(bg) {
+    // Reset all buttons
+    document.querySelectorAll('[id^="bg-btn-"]').forEach(b => {
+        b.style.background = 'rgba(255,255,255,0.04)';
+        b.style.borderColor = 'rgba(255,255,255,0.1)';
+        b.style.color = 'var(--text-muted)';
+    });
+
+    // Highlight selected
+    const slug = bg.replace('+','-plus').replace('-','-minus').replace('+-','-plus-minus');
+    const btn = document.getElementById('bg-btn-' + bg.replace('+','\\+').replace(/[^a-zA-Z0-9]/g, c => {
+        return {'+':`-plus`, '-': `-minus`}[c] || c;
+    }));
+
+    // Simpler approach — find by text content
+    document.querySelectorAll('[id^="bg-btn-"]').forEach(b => {
+        if (b.textContent.trim() === bg) {
+            b.style.background = 'rgba(229,57,53,0.2)';
+            b.style.borderColor = 'rgba(229,57,53,0.6)';
+            b.style.color = '#FF5252';
+        }
+    });
+
+    const data = compatData[bg];
+    document.getElementById('donate-to').textContent    = data.donate.join('  ·  ');
+    document.getElementById('receive-from').textContent = data.receive.join('  ·  ');
+    document.getElementById('compat-result').style.display      = 'block';
+    document.getElementById('compat-placeholder').style.display = 'none';
+}
+
+// ── Kerala Map Data — real, computed live from BloodUnit stock per district ──
+window.BLOODLINK_MAP_DATA = [
+    { name:'Thiruvananthapuram', lat:8.524,  lng:76.936, status:'{{ district_map.thiruvananthapuram.status }}',    units:'{{ district_map.thiruvananthapuram.units }}' },
+    { name:'Kollam',             lat:8.890,  lng:76.614, status:'{{ district_map.kollam.status }}',                units:'{{ district_map.kollam.units }}' },
+    { name:'Pathanamthitta',     lat:9.267,  lng:76.787, status:'{{ district_map.pathanamthitta.status }}',        units:'{{ district_map.pathanamthitta.units }}' },
+    { name:'Alappuzha',          lat:9.498,  lng:76.332, status:'{{ district_map.alappuzha.status }}',             units:'{{ district_map.alappuzha.units }}' },
+    { name:'Kottayam',           lat:9.591,  lng:76.522, status:'{{ district_map.kottayam.status }}',              units:'{{ district_map.kottayam.units }}' },
+    { name:'Idukki',             lat:9.849,  lng:77.048, status:'{{ district_map.idukki.status }}',                units:'{{ district_map.idukki.units }}' },
+    { name:'Ernakulam',          lat:10.016, lng:76.310, status:'{{ district_map.ernakulam.status }}',             units:'{{ district_map.ernakulam.units }}' },
+    { name:'Thrissur',           lat:10.527, lng:76.214, status:'{{ district_map.thrissur.status }}',              units:'{{ district_map.thrissur.units }}' },
+    { name:'Palakkad',           lat:10.778, lng:76.654, status:'{{ district_map.palakkad.status }}',              units:'{{ district_map.palakkad.units }}' },
+    { name:'Malappuram',         lat:11.074, lng:76.075, status:'{{ district_map.malappuram.status }}',            units:'{{ district_map.malappuram.units }}' },
+    { name:'Kozhikode',          lat:11.258, lng:75.781, status:'{{ district_map.kozhikode.status }}',             units:'{{ district_map.kozhikode.units }}' },
+    { name:'Wayanad',            lat:11.607, lng:76.131, status:'{{ district_map.wayanad.status }}',               units:'{{ district_map.wayanad.units }}' },
+    { name:'Kannur',             lat:11.869, lng:75.371, status:'{{ district_map.kannur.status }}',                units:'{{ district_map.kannur.units }}' },
+    { name:'Kasaragod',          lat:12.499, lng:74.992, status:'{{ district_map.kasaragod.status }}',             units:'{{ district_map.kasaragod.units }}' },
+];
+
+// ── Animated Counters ──
+
+setTimeout(() => {
+    document.querySelectorAll('.stat-num[data-count]').forEach(countUp);
+}, 600);
+
+// ── Scroll Reveal ──
+const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+        if (e.isIntersecting) {
+            e.target.classList.add('on');
+            obs.unobserve(e.target);
+        }
+    });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal, .reveal-l, .reveal-r').forEach(el => obs.observe(el));
+
+// ── Falling Blood Drops ──
+const dropsContainer = document.getElementById('drops');
+const EMOJIS = ['🩸','❤️','💉'];
+function mkDrop() {
+    if (!dropsContainer) return;
+    const d = document.createElement('div');
+    d.className = 'drop';
+    d.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    d.style.cssText = `
+        left:${Math.random()*100}%;
+        top:${Math.random()*80}%;
+        font-size:${0.6 + Math.random()*0.8}rem;
+        animation-duration:${5 + Math.random()*6}s;
+        animation-delay:${Math.random()*3}s;
+        opacity:0.15;
+    `;
+    dropsContainer.appendChild(d);
+    setTimeout(() => d.remove(), 12000);
+}
+for (let i = 0; i < 8; i++) mkDrop();
+setInterval(mkDrop, 1200);
+
+// ── ECG Restart Loop ──
+setInterval(() => {
+    document.querySelectorAll('.ecg-line').forEach(el => {
+        el.style.animation = 'none';
+        void el.offsetWidth; // reflow
+        el.style.animation = 'ecg-draw 4s ease forwards infinite';
+    });
+}, 8000);
+</script>
+{% endblock %}

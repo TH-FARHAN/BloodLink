@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<style>
+.fade-in{animation:fadeInUp .5s cubic-bezier(.22,1,.36,1) both}
+.s1{animation-delay:.08s}.s2{animation-delay:.16s}.s3{animation-delay:.24s}.s4{animation-delay:.32s}.s5{animation-delay:.4s}
+.shimmer-text{background:linear-gradient(90deg,#E53935,#FF7043,#FF5252,#E53935);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 3s linear infinite}
+.bl-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.bl-card:hover{transform:translateY(-3px);box-shadow:0 14px 44px rgba(0,0,0,.38)!important}
+.bl-card::before{content:'';position:absolute;top:0;left:-60%;width:60%;height:3px;background:linear-gradient(90deg,transparent,rgba(229,57,53,.65),transparent);animation:accentWave 4s ease-in-out infinite;z-index:1;pointer-events:none}
+.stat-num{animation:countPop .65s cubic-bezier(.22,1,.36,1) both}
+.bar-anim{animation:barFill 1.1s cubic-bezier(.22,1,.36,1) both}
+.row-anim{animation:rowIn .4s cubic-bezier(.22,1,.36,1) both}
+tr.row-anim:nth-child(1){animation-delay:.04s}tr.row-anim:nth-child(2){animation-delay:.08s}tr.row-anim:nth-child(3){animation-delay:.12s}tr.row-anim:nth-child(4){animation-delay:.16s}tr.row-anim:nth-child(5){animation-delay:.2s}tr.row-anim:nth-child(6){animation-delay:.24s}tr.row-anim:nth-child(7){animation-delay:.28s}tr.row-anim:nth-child(8){animation-delay:.32s}tr.row-anim:nth-child(9){animation-delay:.36s}tr.row-anim:nth-child(10){animation-delay:.4s}
+.glow-pulse{animation:glowPulse 2s ease-in-out infinite}
+.page-hdr{background:rgba(229,57,53,.04);border:1px solid rgba(229,57,53,.1);border-radius:16px;padding:1.2rem 1.5rem;margin-bottom:1.5rem}
+</style>
+{% endblock %}
+
+{% block title %}Blood Journey — BloodLink{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:2rem 0;">
+<div class="container">
+
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{% url 'donor:dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:0.875rem;">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <span style="color:var(--border-color);">/</span>
+        <span style="font-size:0.875rem;">Blood Journey</span>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="bl-card fade-in">
+                <div style="text-align:center;margin-bottom:2rem;">
+                    <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.25rem;margin-bottom:0.25rem;">
+                        🩸 Track Blood Journey
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--text-muted);">
+                        See how your donation is saving lives
+                    </div>
+                </div>
+
+                {% if journey %}
+
+                <!-- Journey Timeline -->
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;position:relative;padding:0 1rem;overflow-x:auto;gap:0.5rem;">
+
+                    <!-- Step 1: Collected -->
+                    <div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:80px;">
+                        <div style="width:56px;height:56px;border-radius:50%;background:{% if journey.collected_at %}rgba(34,197,94,0.15){% else %}rgba(255,255,255,0.05){% endif %};border:2px solid {% if journey.collected_at %}#22C55E{% else %}rgba(255,255,255,0.1){% endif %};display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+                            🩸
+                        </div>
+                        <div style="font-weight:600;font-size:0.8rem;color:{% if journey.collected_at %}var(--text-primary){% else %}var(--text-muted){% endif %};margin-top:0.625rem;text-align:center;">Collected</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;text-align:center;">
+                            {% if journey.collected_at %}{{ journey.collected_at|date:"d M" }}{% else %}Pending{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Connector -->
+                    <div style="flex:0.5;height:2px;background:{% if journey.stored_at %}#22C55E{% else %}rgba(255,255,255,0.1){% endif %};margin-top:28px;"></div>
+
+                    <!-- Step 2: Stored -->
+                    <div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:80px;">
+                        <div style="width:56px;height:56px;border-radius:50%;background:{% if journey.stored_at %}rgba(34,197,94,0.15){% else %}rgba(255,255,255,0.05){% endif %};border:2px solid {% if journey.stored_at %}#22C55E{% else %}rgba(255,255,255,0.1){% endif %};display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+                            🧊
+                        </div>
+                        <div style="font-weight:600;font-size:0.8rem;color:{% if journey.stored_at %}var(--text-primary){% else %}var(--text-muted){% endif %};margin-top:0.625rem;text-align:center;">Stored</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;text-align:center;">
+                            {% if journey.stored_at %}{{ journey.stored_at|date:"d M" }}{% else %}Pending{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Connector -->
+                    <div style="flex:0.5;height:2px;background:{% if journey.issued_at %}#22C55E{% else %}rgba(255,255,255,0.1){% endif %};margin-top:28px;"></div>
+
+                    <!-- Step 3: Issued -->
+                    <div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:80px;">
+                        <div style="width:56px;height:56px;border-radius:50%;background:{% if journey.issued_at %}rgba(34,197,94,0.15){% else %}rgba(255,255,255,0.05){% endif %};border:2px solid {% if journey.issued_at %}#22C55E{% else %}rgba(255,255,255,0.1){% endif %};display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+                            🚑
+                        </div>
+                        <div style="font-weight:600;font-size:0.8rem;color:{% if journey.issued_at %}var(--text-primary){% else %}var(--text-muted){% endif %};margin-top:0.625rem;text-align:center;">Issued</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;text-align:center;">
+                            {% if journey.issued_at %}{{ journey.issued_at|date:"d M" }}{% else %}Pending{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Connector -->
+                    <div style="flex:0.5;height:2px;background:{% if journey.used_at %}#22C55E{% else %}rgba(255,255,255,0.1){% endif %};margin-top:28px;"></div>
+
+                    <!-- Step 4: Used -->
+                    <div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:80px;">
+                        <div style="width:56px;height:56px;border-radius:50%;background:{% if journey.used_at %}rgba(34,197,94,0.15){% else %}rgba(255,255,255,0.05){% endif %};border:2px solid {% if journey.used_at %}#22C55E{% else %}rgba(255,255,255,0.1){% endif %};display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+                            💉
+                        </div>
+                        <div style="font-weight:600;font-size:0.8rem;color:{% if journey.used_at %}var(--text-primary){% else %}var(--text-muted){% endif %};margin-top:0.625rem;text-align:center;">Used</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;text-align:center;">
+                            {% if journey.used_at %}{{ journey.used_at|date:"d M" }}{% else %}Pending{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Connector -->
+                    <div style="flex:0.5;height:2px;background:{% if journey.life_impacted_at %}var(--red-primary){% else %}rgba(255,255,255,0.1){% endif %};margin-top:28px;"></div>
+
+                    <!-- Step 5: Life Impacted -->
+                    <div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:80px;">
+                        <div style="width:56px;height:56px;border-radius:50%;background:{% if journey.life_impacted_at %}rgba(229,57,53,0.2){% else %}rgba(255,255,255,0.05){% endif %};border:2px solid {% if journey.life_impacted_at %}var(--red-primary){% else %}rgba(255,255,255,0.1){% endif %};display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+                            ❤️
+                        </div>
+                        <div style="font-weight:600;font-size:0.8rem;color:{% if journey.life_impacted_at %}var(--text-primary){% else %}var(--text-muted){% endif %};margin-top:0.625rem;text-align:center;">Life Impacted</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;text-align:center;">
+                            {% if journey.life_impacted_at %}{{ journey.life_impacted_at|date:"d M" }}{% else %}Pending{% endif %}
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Impact Message -->
+                <div style="margin-top:2rem;padding:1.5rem;background:linear-gradient(135deg,rgba(229,57,53,0.05),rgba(229,57,53,0.02));border:1px solid rgba(229,57,53,0.15);border-radius:var(--radius-lg);text-align:center;">
+                    {% if journey.life_impacted_at %}
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">🎉</div>
+                    <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;color:var(--text-primary);margin-bottom:0.25rem;">
+                        Your donation saved a life!
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--text-muted);">
+                        {{ journey.impact_message|default:"Your generous donation has made a real difference. Thank you, hero! ❤️" }}
+                    </div>
+                    {% else %}
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">⏳</div>
+                    <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;color:var(--text-primary);margin-bottom:0.25rem;">
+                        Your blood is on its journey
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--text-muted);">
+                        We'll notify you when your donation reaches someone in need.
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% else %}
+                <!-- No Journey Yet -->
+                <div style="text-align:center;padding:3rem;">
+                    <div style="font-size:4rem;margin-bottom:1rem;">🩸</div>
+                    <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:1.1rem;margin-bottom:0.5rem;">
+                        No Donation Recorded Yet
+                    </div>
+                    <div style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1.5rem;">
+                        Complete your first donation to track its journey.
+                    </div>
+                    <a href="{% url 'donor:appointment' %}" class="btn-bl-primary">
+                        <i class="bi bi-calendar-plus"></i> Book Appointment
+                    </a>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Notifications — BloodLink{% endblock %}
+{% block content %}
+<div class="container" style="max-width:760px;margin:32px auto;padding:0 16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2 style="font-size:22px;font-weight:700;color:#1a202c;">🔔 Notifications</h2>
+    <button onclick="markAllReadPage()"
+      style="font-size:13px;padding:6px 14px;background:#667eea;color:#fff;
+      border:none;border-radius:8px;cursor:pointer;">Mark all read</button>
+  </div>
+
+  {% if notifications %}
+    {% for n in notifications %}
+    <div class="notif-card {% if not n.is_read %}unread{% endif %} {% if n.priority == 'emergency' %}emergency{% endif %}"
+         style="background:#fff;border-radius:12px;padding:16px 20px;margin-bottom:12px;
+         box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid #e2e8f0;
+         {% if not n.is_read %}border-left:4px solid #667eea;{% endif %}
+         {% if n.priority == 'emergency' %}border-left:4px solid #e53e3e;background:#fff5f5;{% endif %}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-weight:700;font-size:15px;color:#1a202c;margin-bottom:4px;">
+            {{ n.title }}
+            {% if n.priority == 'emergency' %}<span style="background:#e53e3e;color:#fff;
+              font-size:10px;padding:2px 6px;border-radius:4px;margin-left:6px;">EMERGENCY</span>{% endif %}
+            {% if n.priority == 'high' %}<span style="background:#ed8936;color:#fff;
+              font-size:10px;padding:2px 6px;border-radius:4px;margin-left:6px;">URGENT</span>{% endif %}
+          </div>
+          <div style="font-size:14px;color:#4a5568;line-height:1.5;">{{ n.message }}</div>
+          <div style="font-size:12px;color:#a0aec0;margin-top:6px;">{{ n.created_at|timesince }} ago</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;margin-left:12px;">
+          {% if n.action_url %}
+          <a href="{{ n.action_url }}"
+             style="font-size:12px;padding:5px 12px;background:#667eea;color:#fff;
+             border-radius:6px;text-decoration:none;">View</a>
+          {% endif %}
+          {% if not n.is_read %}
+          <button onclick="markReadSingle({{ n.pk }}, this)"
+            style="font-size:12px;padding:5px 10px;background:#e2e8f0;border:none;
+            border-radius:6px;cursor:pointer;color:#4a5568;">✓</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="text-align:center;padding:60px 20px;color:#a0aec0;">
+      <div style="font-size:48px;margin-bottom:12px;">🔔</div>
+      <div style="font-size:16px;">No notifications yet</div>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+function getCookie(name) {
+  const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return v ? v[2] : null;
+}
+function markReadSingle(id, btn) {
+  fetch(`/notifications/api/mark-read/${id}/`, {
+    method: 'POST', headers: {'X-CSRFToken': getCookie('csrftoken')}
+  }).then(() => {
+    btn.closest('.notif-card').style.borderLeft = '4px solid #c6f6d5';
+    btn.remove();
+  });
+}
+function markAllReadPage() {
+  fetch('/notifications/api/mark-all-read/', {
+    method: 'POST', headers: {'X-CSRFToken': getCookie('csrftoken')}
+  }).then(() => location.reload());
+}
+</script>
+{% endblock %}

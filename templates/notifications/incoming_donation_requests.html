@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Incoming Donation Requests — BloodLink{% endblock %}
+{% block content %}
+<div class="container" style="max-width:860px;margin:32px auto;padding:0 16px;">
+  <h2 style="font-size:22px;font-weight:700;margin-bottom:20px;color:var(--text-primary);">
+    🩸 Incoming Donation Requests
+  </h2>
+
+  <div id="toast" style="display:none;position:fixed;bottom:24px;right:24px;background:#48bb78;
+    color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;z-index:9999;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);"></div>
+
+  {% if donation_requests %}
+  <div style="display:grid;gap:14px;">
+    {% for dr in donation_requests %}
+    <div id="card-{{ dr.pk }}" style="background:var(--bg-card);border-radius:14px;padding:20px 24px;
+      border:1px solid var(--border-color);box-shadow:0 2px 8px rgba(0,0,0,.2);">
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="font-weight:700;font-size:16px;color:var(--text-primary);">
+            {{ dr.donor.user.get_full_name|default:dr.donor.user.username }}
+            <span style="font-size:12px;color:var(--text-muted);font-weight:400;margin-left:6px;">
+              ({{ dr.donor.donor_id }})
+            </span>
+          </div>
+          {% if dr.donor.user.blood_group %}
+          <div style="font-size:13px;color:var(--red-secondary);font-weight:600;margin-top:2px;">
+            🩸 {{ dr.donor.user.blood_group }}
+          </div>
+          {% endif %}
+          <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+            📅 {{ dr.created_at|date:"d M Y, H:i" }}
+          </div>
+          {% if dr.message %}
+          <div style="font-size:13px;color:var(--text-primary);margin-top:6px;background:rgba(255,255,255,0.04);
+            padding:8px 12px;border-radius:8px;border-left:3px solid #667eea;">
+            "{{ dr.message }}"
+          </div>
+          {% endif %}
+        </div>
+        <span id="status-{{ dr.pk }}" style="padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;
+          {% if dr.status == 'pending' %}background:#fefcbf;color:#744210;
+          {% elif dr.status == 'accepted' %}background:#c6f6d5;color:#22543d;
+          {% elif dr.status == 'rejected' %}background:#fed7d7;color:#742a2a;
+          {% elif dr.status == 'scheduled' %}background:#bee3f8;color:#2a4365;
+          {% elif dr.status == 'completed' %}background:#c6f6d5;color:#22543d;
+          {% else %}background:#e2e8f0;color:#4a5568;{% endif %}">
+          {{ dr.get_status_display }}
+        </span>
+      </div>
+
+      {% if dr.status == 'pending' or dr.status == 'info_needed' or dr.status == 'accepted' %}
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        {% if dr.status == 'pending' or dr.status == 'info_needed' %}
+        <button onclick="respond({{ dr.pk }}, 'accept')" style="padding:7px 16px;background:#48bb78;color:#fff;
+          border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;">✅ Accept</button>
+        <button onclick="openReject({{ dr.pk }})" style="padding:7px 16px;background:#fc8181;color:#fff;
+          border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;">❌ Reject</button>
+        <button onclick="openInfo({{ dr.pk }})" style="padding:7px 16px;background:#ed8936;color:#fff;
+          border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;">📋 Need Info</button>
+        {% endif %}
+        {% if dr.status == 'accepted' %}
+        <button onclick="openSchedule({{ dr.pk }})" style="padding:7px 16px;background:#667eea;color:#fff;
+          border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;">📅 Schedule</button>
+        <button onclick="respond({{ dr.pk }}, 'complete')" style="padding:7px 16px;background:#48bb78;color:#fff;
+          border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;">🎉 Mark Complete</button>
+        {% endif %}
+        {% if dr.status != 'completed' and dr.status != 'cancelled' %}
+        <button onclick="openCancel({{ dr.pk }})" style="padding:7px 16px;background:rgba(229,57,53,0.1);
+          color:#E53935;border:1px solid rgba(229,57,53,0.35);border-radius:8px;cursor:pointer;
+          font-weight:600;font-size:13px;">✕ Cancel</button>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+    <div style="font-size:48px;margin-bottom:12px;">🩸</div>
+    <div style="font-size:16px;">No donation requests yet.</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Note Modal -->
+<div id="noteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:9998;align-items:center;justify-content:center;">
+  <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;
+    padding:28px;width:400px;max-width:90vw;">
+    <h3 id="noteTitle" style="font-size:17px;font-weight:700;margin-bottom:12px;color:var(--text-primary);"></h3>
+    <textarea id="noteText" placeholder="Add a note…" style="width:100%;height:90px;padding:10px;
+      background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border-color);
+      border-radius:8px;font-size:14px;resize:none;box-sizing:border-box;"></textarea>
+    <div id="schedFields" style="display:none;margin-top:10px;">
+      <input type="date" id="schedDate" style="width:100%;padding:8px;background:var(--bg-primary);
+        color:var(--text-primary);border:1px solid var(--border-color);border-radius:8px;
+        margin-bottom:8px;box-sizing:border-box;">
+      <input type="time" id="schedTime" style="width:100%;padding:8px;background:var(--bg-primary);
+        color:var(--text-primary);border:1px solid var(--border-color);border-radius:8px;box-sizing:border-box;">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;">
+      <button onclick="closeNote()" style="padding:8px 18px;background:var(--border-color);
+        color:var(--text-primary);border:none;border-radius:8px;cursor:pointer;">Cancel</button>
+      <button id="noteConfirm" style="padding:8px 20px;background:#667eea;color:#fff;border:none;
+        border-radius:8px;cursor:pointer;font-weight:600;">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let _pk, _action;
+
+  // Reads the CSRF token from the hidden {% csrf_token %} input in base.html.
+  // NOT document.cookie — CSRF_COOKIE_HTTPONLY=True hides that cookie from JS.
+  function getCsrfToken() {
+    const el = document.querySelector('[name=csrfmiddlewaretoken]');
+    return el ? el.value : '';
+  }
+
+  function showToast(msg, color) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.background = color || "#48bb78";
+    t.style.display = "block";
+    setTimeout(() => (t.style.display = "none"), 3000);
+  }
+
+  function respond(pk, action, note, date, time) {
+    const body = new URLSearchParams({ action, note: note || "" });
+    if (date) body.append("scheduled_date", date);
+    if (time) body.append("scheduled_time", time);
+    fetch(`/notifications/donation-requests/${pk}/respond/`, {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": getCsrfToken(),
+        "X-Requested-With": "XMLHttpRequest",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) {
+          showToast("✅ Done!");
+          setTimeout(() => location.reload(), 1000);
+        } else {
+          showToast("❌ Something went wrong.", "#e53e3e");
+        }
+      })
+      .catch((err) => {
+        showToast("❌ Request failed. Please try again.", "#e53e3e");
+        console.error(err);
+      });
+  }
+
+  function openReject(pk) {
+    _pk = pk; _action = "reject";
+    document.getElementById("noteTitle").textContent = "Reason for Rejection";
+    document.getElementById("schedFields").style.display = "none";
+    document.getElementById("noteText").value = "";
+    document.getElementById("noteModal").style.display = "flex";
+    document.getElementById("noteConfirm").onclick = () => {
+      respond(_pk, _action, document.getElementById("noteText").value);
+      closeNote();
+    };
+  }
+
+  function openInfo(pk) {
+    _pk = pk; _action = "info";
+    document.getElementById("noteTitle").textContent = "What info do you need?";
+    document.getElementById("schedFields").style.display = "none";
+    document.getElementById("noteText").value = "";
+    document.getElementById("noteModal").style.display = "flex";
+    document.getElementById("noteConfirm").onclick = () => {
+      respond(_pk, _action, document.getElementById("noteText").value);
+      closeNote();
+    };
+  }
+
+  function openSchedule(pk) {
+    _pk = pk; _action = "schedule";
+    document.getElementById("noteTitle").textContent = "Schedule Appointment";
+    document.getElementById("schedFields").style.display = "block";
+    document.getElementById("noteText").value = "";
+    document.getElementById("noteModal").style.display = "flex";
+    document.getElementById("noteConfirm").onclick = () => {
+      respond(
+        _pk, _action,
+        document.getElementById("noteText").value,
+        document.getElementById("schedDate").value,
+        document.getElementById("schedTime").value
+      );
+      closeNote();
+    };
+  }
+
+  function openCancel(pk) {
+    _pk = pk; _action = "cancel";
+    document.getElementById("noteTitle").textContent = "Reason for Cancellation";
+    document.getElementById("schedFields").style.display = "none";
+    document.getElementById("noteText").value = "";
+    document.getElementById("noteModal").style.display = "flex";
+    document.getElementById("noteConfirm").onclick = () => {
+      respond(_pk, _action, document.getElementById("noteText").value);
+      closeNote();
+    };
+  }
+
+  function closeNote() {
+    document.getElementById("noteModal").style.display = "none";
+  }
+</script>
+{% endblock %}
